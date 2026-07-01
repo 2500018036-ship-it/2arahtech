@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <?php
+    $seo_title = isset($seo['title']) ? $seo['title'] : ((($profile && $profile->nama_bisnis) ? $profile->nama_bisnis : 'WebCraft Studio') . ' — ' . (($profile && $profile->tagline) ? $profile->tagline : 'Jasa Pembuatan Website Profesional'));
+    $seo_description = isset($seo['description']) ? $seo['description'] : (($profile && !empty($profile->hero_desc)) ? $profile->hero_desc : 'Jasa pembuatan website profesional untuk bisnis, company profile, dan sistem web custom.');
+    $seo_keywords = isset($seo['keywords']) ? $seo['keywords'] : 'jasa design web, jasa design apps, jasa pembuatan web, jasa pembuatan app, jasa pembuatan website, jasa pembuatan aplikasi, 2arah tech';
+    $seo_canonical = isset($seo['canonical']) ? $seo['canonical'] : current_url();
+    $seo_og_image = isset($seo['og_image']) ? $seo['og_image'] : '';
+    $seo_schema_json = isset($seo['schema_json']) ? $seo['schema_json'] : '';
+    $seo_brand_name = isset($seo['brand_name']) ? $seo['brand_name'] : '2Arah Tech';
+    $seo_keyword_targets = isset($seo['keyword_targets']) && is_array($seo['keyword_targets']) ? $seo['keyword_targets'] : [];
+    ?>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= html_escape($seo_title) ?></title>
+    <meta name="description" content="<?= html_escape($seo_description) ?>">
+    <meta name="keywords" content="<?= html_escape($seo_keywords) ?>">
+    <meta name="author" content="<?= html_escape($seo_brand_name) ?>">
+    <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
+    <link rel="canonical" href="<?= html_escape($seo_canonical) ?>">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= html_escape(base_url('sitemap.xml')) ?>">
+
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="<?= html_escape($seo_brand_name) ?>">
+    <meta property="og:title" content="<?= html_escape($seo_title) ?>">
+    <meta property="og:description" content="<?= html_escape($seo_description) ?>">
+    <meta property="og:url" content="<?= html_escape($seo_canonical) ?>">
+    <?php if (!empty($seo_og_image)): ?>
+        <meta property="og:image" content="<?= html_escape($seo_og_image) ?>">
+    <?php endif; ?>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= html_escape($seo_title) ?>">
+    <meta name="twitter:description" content="<?= html_escape($seo_description) ?>">
+    <?php if (!empty($seo_og_image)): ?>
+        <meta name="twitter:image" content="<?= html_escape($seo_og_image) ?>">
+    <?php endif; ?>
+    <?php if (!empty($seo_schema_json)): ?>
+        <script type="application/ld+json">
+            <?= $seo_schema_json ?>
+        </script>
+    <?php endif; ?>
+
+    <!-- TemplateMo Space Dynamic — vendor assets (path sesuai struktur CI3) -->
+    <link rel="stylesheet" href="<?= base_url('vendor/bootstrap/css/bootstrap.min.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/owl.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/templatemo-space-dynamic.css') ?>">
+
+    <!-- Google Fonts – Poppins (sesuai template) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;300;400;500;600;700;800;900&display=swap"
+        as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    </noscript>
+
+    <style>
+        /* =================================================================
+       CUSTOM ADDITIONS
+       Melengkapi templatemo-space-dynamic.css untuk fitur yang belum
+       ada di template bawaan. TIDAK ada CSS baru yang menimpa template.
+    ================================================================= */
+
+        :root {
+            --tm-blue: #03a4ed;
+            --tm-red: #fe3f40;
+            --tm-dark: #2a2a2a;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        html.menu-open,
+        body.menu-open {
+            overflow: hidden !important;
+        }
+
+        body {
+            overflow-x: hidden;
+        }
+
+        /* ── Preloader ─────────────────────────────────────────────────── */
+        .js-preloader {
+            position: fixed;
+            inset: 0;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity .35s ease;
+        }
+
+        .js-preloader.loaded {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .preloader-inner {
+            position: relative;
+            width: 142px;
+            height: 40px;
+        }
+
+        .preloader-inner .dot {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 12px;
+            left: 15px;
+            background: var(--tm-red);
+            border-radius: 50%;
+            animation: dot-anim 2.8s infinite;
+        }
+
+        .preloader-inner .dots {
+            margin-top: 12px;
+            margin-left: 31px;
+            animation: dots-anim 2.8s infinite;
+        }
+
+        .preloader-inner .dots span {
+            display: block;
+            float: left;
+            width: 16px;
+            height: 16px;
+            margin-left: 16px;
+            background: var(--tm-red);
+            border-radius: 50%;
+        }
+
+        @keyframes dot-anim {
+            50% {
+                transform: translateX(96px);
+            }
+        }
+
+        @keyframes dots-anim {
+            50% {
+                transform: translateX(-31px);
+            }
+        }
+
+        /* ── Mobile overlay bg ─────────────────────────────────────────── */
+        .mob-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .45);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .3s, visibility .3s;
+        }
+
+        .mob-bg.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ── Hero badge + trust strip ──────────────────────────────────── */
+        .main-banner {
+            background: linear-gradient(135deg, #fafafa 0%, #e6f6fd 60%, #cceefc 100%);
+        }
+
+        .main-banner .left-content h6 {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            background: var(--tm-red);
+            color: #fff;
+            border-radius: 50px;
+            padding: .35rem 1.125rem;
+            font-size: .8rem;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            margin-bottom: 1.25rem;
+            border: none;
+        }
+
+        .hero-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .75);
+            display: inline-block;
+            animation: blink-dot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink-dot {
+
+            0%,
+            100% {
+                opacity: .6;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.3);
+            }
+        }
+
+        .main-banner .left-content h2 {
+            font-size: clamp(2rem, 4.5vw, 3.25rem);
+        }
+
+        .hero-trust {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            margin-top: 2rem;
+            padding-top: 1.75rem;
+            border-top: 1px solid rgba(0, 0, 0, .1);
+        }
+
+        .hero-avs {
+            display: flex;
+        }
+
+        .hero-avs span {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #d1f3ff;
+            border: 2.5px solid #fff;
+            margin-left: -7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .65rem;
+            font-weight: 700;
+            color: #0378a8;
+        }
+
+        .hero-avs span:first-child {
+            margin-left: 0;
+        }
+
+        .hero-trust-txt {
+            font-size: .875rem;
+            color: #666;
+        }
+
+        /* ── Tech-stack marquee ────────────────────────────────────────── */
+        .mq-wrap {
+            overflow: hidden;
+            padding: 1.5rem 0;
+            background: #fff;
+            border-top: 1px solid #e9ecef;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .mq-track {
+            display: flex;
+            gap: 2.75rem;
+            width: max-content;
+            animation: mq-scroll 28s linear infinite;
+        }
+
+        @keyframes mq-scroll {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        .mq-item {
+            display: flex;
+            align-items: center;
+            gap: .625rem;
+            font-size: .9rem;
+            font-weight: 600;
+            color: var(--tm-dark);
+            white-space: nowrap;
+        }
+
+        .mq-item i {
+            font-size: 1.375rem;
+        }
+
+        .mq-fallback-icon {
+            width: 1.4rem;
+            height: 1.4rem;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: .62rem;
+            font-weight: 700;
+        }
+
+        /* ── Stats band ────────────────────────────────────────────────── */
+        .stats-band {
+            background: var(--tm-dark);
+            padding: 3rem 0;
+        }
+
+        .stats-band .stat-col {
+            text-align: center;
+            padding: 0 3rem;
+            border-right: 1px solid rgba(255, 255, 255, .1);
+        }
+
+        .stats-band .stat-col:last-child {
+            border-right: none;
+        }
+
+        .stats-band .sn {
+            font-size: 2.375rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -.04em;
+            display: block;
+        }
+
+        .stats-band .sn em {
+            color: var(--tm-blue);
+            font-style: normal;
+        }
+
+        .stats-band .sl {
+            font-size: .875rem;
+            color: rgba(255, 255, 255, .45);
+            margin-top: .2rem;
+        }
+
+        /* ── Section pill label ────────────────────────────────────────── */
+        .section-heading .eyepill {
+            display: inline-flex;
+            align-items: center;
+            gap: .375rem;
+            background: #e8f6fd;
+            color: #0378a8;
+            border: 1px solid #a8dcf5;
+            border-radius: 50px;
+            padding: .3rem .875rem;
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        /* ── Services ──────────────────────────────────────────────────── */
+        .services-section {
+            padding: 100px 0;
+            background: #f7f7f7;
+        }
+
+        .svc-card {
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 16px;
+            padding: 1.875rem;
+            height: 100%;
+            transition: all .3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .svc-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--tm-blue);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform .3s;
+        }
+
+        .svc-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .1);
+        }
+
+        .svc-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .svc-ic {
+            width: 52px;
+            height: 52px;
+            background: #e8f6fd;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--tm-blue);
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            border: 1px solid #a8dcf5;
+        }
+
+        .svc-name {
+            font-size: 1.0625rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .5rem;
+        }
+
+        .svc-desc {
+            font-size: .9rem;
+            color: #666;
+            line-height: 1.7;
+            margin-bottom: 1rem;
+        }
+
+        .svc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .svc-list li {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            font-size: .875rem;
+            color: #666;
+            margin-bottom: .35rem;
+        }
+
+        .svc-list li i {
+            color: var(--tm-blue);
+            font-size: .7rem;
+        }
+
+        /* ── Process Steps ─────────────────────────────────────────────── */
+        .process-section {
+            padding: 80px 0;
+            background: #fff;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin-top: 3.5rem;
+            position: relative;
+        }
+
+        .steps-grid::before {
+            content: '';
+            position: absolute;
+            top: 28px;
+            left: 12.5%;
+            right: 12.5%;
+            height: 1px;
+            background: #a8dcf5;
+        }
+
+        .step-item {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-num {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #a8dcf5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--tm-blue);
+            margin: 0 auto 1.125rem;
+            transition: all .3s;
+        }
+
+        .step-item:first-child .step-num,
+        .step-item:hover .step-num {
+            background: var(--tm-blue);
+            border-color: var(--tm-blue);
+            color: #fff;
+        }
+
+        .step-title {
+            font-size: .9375rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .375rem;
+        }
+
+        .step-desc {
+            font-size: .875rem;
+            color: #666;
+            line-height: 1.65;
+        }
+
+        /* ── Portfolio ─────────────────────────────────────────────────── */
+        .portfolio-section {
+            padding: 100px 0;
+            background: #f7f7f7;
+        }
+
+        .pf-card {
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+            background: #fff;
+            transition: all .3s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+        }
+
+        .pf-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, .12);
+        }
+
+        .pf-thumb {
+            height: 210px;
+            position: relative;
+            overflow: hidden;
+            background: #e8f6fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pf-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .4s;
+        }
+
+        .pf-card:hover .pf-thumb img {
+            transform: scale(1.04);
+        }
+
+        .pf-thumb-ico {
+            font-size: 2.5rem;
+            color: #80cff5;
+        }
+
+        .pf-ov {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, rgba(255, 77, 30, .9) 0%, rgba(255, 44, 109, .9) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .625rem;
+            opacity: 0;
+            transition: opacity .3s;
+        }
+
+        .pf-card:hover .pf-ov {
+            opacity: 1;
+        }
+
+        .pf-extra-hidden {
+            display: none;
+        }
+
+        .pf-ov a {
+            background: #fff;
+            color: var(--tm-red);
+            padding: .4375rem 1.125rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: .8125rem;
+            display: flex;
+            align-items: center;
+            gap: .375rem;
+        }
+
+        .pf-body {
+            padding: 1.125rem 1.375rem;
+        }
+
+        .pf-tag {
+            display: inline-block;
+            background: #e8f6fd;
+            color: var(--tm-blue);
+            border-radius: 50px;
+            padding: .2rem .75rem;
+            font-size: .75rem;
+            font-weight: 700;
+            margin-bottom: .5rem;
+        }
+
+        .pf-name {
+            font-size: .9375rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .25rem;
+        }
+
+        .pf-tech {
+            font-size: .8125rem;
+            color: #888;
+        }
+
+        /* ── Pricing ───────────────────────────────────────────────────── */
+        .pricing-section {
+            padding: 100px 0;
+            background: #fff;
+        }
+
+        .pr-card {
+            border: 1.5px solid #e9ecef;
+            border-radius: 24px;
+            padding: 2.25rem 1.875rem;
+            background: #fff;
+            transition: all .3s;
+            height: 100%;
+        }
+
+        .pr-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, .1);
+        }
+
+        .pr-card.feat {
+            background: linear-gradient(135deg, #03a4ed 0%, #0283be 100%);
+            border-color: #03a4ed;
+            box-shadow: 0 8px 32px rgba(3, 164, 237, .3);
+        }
+
+        .pr-badge {
+            display: inline-block;
+            background: #e8f6fd;
+            color: var(--tm-blue);
+            border-radius: 50px;
+            padding: .25rem .875rem;
+            font-size: .75rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+        }
+
+        .pr-card.feat .pr-badge {
+            background: rgba(255, 255, 255, .2);
+            color: #fff;
+        }
+
+        .pr-name {
+            font-size: 1.1875rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .5rem;
+        }
+
+        .pr-card.feat .pr-name {
+            color: #fff;
+        }
+
+        .pr-desc {
+            font-size: .9rem;
+            color: #666;
+            margin-bottom: 1.25rem;
+        }
+
+        .pr-card.feat .pr-desc {
+            color: rgba(255, 255, 255, .75);
+        }
+
+        .pr-amt {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--tm-dark);
+            letter-spacing: -.03em;
+        }
+
+        .pr-card.feat .pr-amt {
+            color: #fff;
+        }
+
+        .pr-note {
+            font-size: .8125rem;
+            color: #888;
+        }
+
+        .pr-card.feat .pr-note {
+            color: rgba(255, 255, 255, .6);
+        }
+
+        .pr-div {
+            border-color: #e9ecef;
+            margin: 1.25rem 0;
+        }
+
+        .pr-card.feat .pr-div {
+            border-color: rgba(255, 255, 255, .2);
+        }
+
+        .pr-feats {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 1.5rem;
+        }
+
+        .pr-feats li {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: .875rem;
+            color: #555;
+            padding: .375rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .pr-card.feat .pr-feats li {
+            color: rgba(255, 255, 255, .85);
+            border-color: rgba(255, 255, 255, .1);
+        }
+
+        .pr-feats li.off {
+            opacity: .4;
+        }
+
+        .pr-feats li.off i {
+            color: #ccc !important;
+        }
+
+        .pr-feats li i {
+            color: var(--tm-blue);
+            font-size: .85rem;
+        }
+
+        .pr-card.feat .pr-feats li i {
+            color: rgba(255, 255, 255, .9);
+        }
+
+        .btn-pr {
+            display: block;
+            text-align: center;
+            background: var(--tm-blue);
+            color: #fff;
+            padding: .875rem;
+            border-radius: 23px;
+            font-weight: 600;
+            font-size: .9375rem;
+            transition: all .2s;
+        }
+
+        .btn-pr:hover {
+            background: #0283be;
+            color: #fff;
+        }
+
+        .pr-card.feat .btn-pr {
+            background: #fff;
+            color: var(--tm-blue);
+        }
+
+        .pr-card.feat .btn-pr:hover {
+            background: #f0f0f0;
+        }
+
+        /* ── About / Team ──────────────────────────────────────────────── */
+        .about-section {
+            padding: 100px 0;
+            background: #fff;
+        }
+
+        .ab-img-wrap {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .ab-img,
+        .ab-ph {
+            width: 280px;
+            height: 280px;
+            border-radius: 20px;
+            object-fit: cover;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .1);
+        }
+
+        .ab-ph {
+            background: #e8f6fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #80cff5;
+            font-size: 4rem;
+        }
+
+        .fstat {
+            position: absolute;
+            background: #fff;
+            border-radius: 12px;
+            padding: .875rem 1.125rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+            text-align: center;
+            min-width: 110px;
+        }
+
+        .fstat.tr {
+            top: 16px;
+            right: -16px;
+        }
+
+        .fstat.bl {
+            bottom: 16px;
+            left: -16px;
+        }
+
+        .fstat .fsn {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--tm-dark);
+            display: block;
+        }
+
+        .fstat .fsl {
+            font-size: .8rem;
+            color: #888;
+        }
+
+        .role-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #e8f6fd;
+            color: var(--tm-blue);
+            border: 1px solid #a8dcf5;
+            border-radius: 50px;
+            padding: .3rem .875rem;
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .mem-name {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .875rem;
+        }
+
+        .mem-bio {
+            font-size: 1rem;
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 1.25rem;
+        }
+
+        .mem-quote {
+            font-style: italic;
+            font-size: .9375rem;
+            color: #888;
+            border-left: 3px solid var(--tm-blue);
+            padding: .875rem 1.125rem;
+            margin: 1.25rem 0;
+            background: #f8fcff;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .sk-label {
+            font-size: .875rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .625rem;
+        }
+
+        .sk-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .375rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .sk-tag {
+            background: #f0f0f0;
+            color: #444;
+            border-radius: 6px;
+            padding: .25rem .75rem;
+            font-size: .8rem;
+            font-weight: 500;
+        }
+
+        .team-div {
+            border-color: #eee;
+            margin: 3rem 0;
+        }
+
+        /* ── Why Us ────────────────────────────────────────────────────── */
+        .why-section {
+            padding: 100px 0;
+            background: #f7f7f7;
+        }
+
+        .why-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 1.875rem;
+            height: 100%;
+            border: 1px solid #e9ecef;
+            transition: all .3s;
+        }
+
+        .why-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .1);
+        }
+
+        .why-ic {
+            width: 52px;
+            height: 52px;
+            background: #e8f6fd;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--tm-blue);
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .why-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .5rem;
+        }
+
+        .why-desc {
+            font-size: .875rem;
+            color: #666;
+            line-height: 1.7;
+        }
+
+        /* ── Dev Quotes ────────────────────────────────────────────────── */
+        .q-sec {
+            padding: 100px 0;
+            background: var(--tm-dark);
+        }
+
+        .q-card {
+            background: rgba(255, 255, 255, .06);
+            border-radius: 16px;
+            padding: 1.875rem;
+            height: 100%;
+            border: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        .q-mark {
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--tm-blue);
+            opacity: .4;
+            line-height: 1;
+            display: block;
+            margin-bottom: .5rem;
+            font-family: Georgia, serif;
+        }
+
+        .q-text {
+            font-size: .9375rem;
+            color: rgba(255, 255, 255, .8);
+            line-height: 1.75;
+            margin-bottom: 1.25rem;
+        }
+
+        .q-auth {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        .q-av,
+        .q-in {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .q-in {
+            background: var(--tm-blue);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: .875rem;
+        }
+
+        .q-nm {
+            font-size: .9375rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .q-rl {
+            font-size: .8rem;
+            color: rgba(255, 255, 255, .45);
+        }
+
+        /* ── Testimonials ──────────────────────────────────────────────── */
+        .testimonials-section {
+            padding: 100px 0;
+            background: #fff;
+        }
+
+        .t-card {
+            background: #f7f7f7;
+            border-radius: 16px;
+            padding: 1.875rem;
+            border: 1px solid #e9ecef;
+            height: 100%;
+            transition: all .3s;
+        }
+
+        .t-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .08);
+        }
+
+        .t-stars {
+            color: #f59e0b;
+            font-size: 1rem;
+            margin-bottom: .875rem;
+        }
+
+        .t-text {
+            font-size: .9375rem;
+            color: #555;
+            line-height: 1.75;
+            margin-bottom: 1.25rem;
+        }
+
+        .t-auth {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        .t-av {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #d1f3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: .8rem;
+            color: #0378a8;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .t-av img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .t-nm {
+            font-size: .9375rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+        }
+
+        .t-rl {
+            font-size: .8rem;
+            color: #888;
+        }
+
+        /* ── CTA Band ──────────────────────────────────────────────────── */
+        .cta-band {
+            background: linear-gradient(105deg, rgba(255, 77, 30, 1) 0%, rgba(255, 44, 109, 1) 100%);
+            padding: 100px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-band::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, .08) 0%, transparent 65%);
+        }
+
+        .cta-band .cta-in {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .cta-band .eyepill {
+            background: rgba(255, 255, 255, .2) !important;
+            color: #fff !important;
+            border-color: rgba(255, 255, 255, .3) !important;
+        }
+
+        .cta-band h2 {
+            color: #fff;
+        }
+
+        .cta-band p {
+            color: rgba(255, 255, 255, .8);
+        }
+
+        /* ── Contact ───────────────────────────────────────────────────── */
+        .contact-section {
+            padding: 100px 0;
+            background: #f7f7f7;
+        }
+
+        .contact-info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ci-ic {
+            width: 46px;
+            height: 46px;
+            background: #e8f6fd;
+            border: 1px solid #a8dcf5;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--tm-blue);
+            flex-shrink: 0;
+        }
+
+        .ci-lbl {
+            font-size: .8125rem;
+            color: #888;
+            margin-bottom: .2rem;
+            font-weight: 600;
+        }
+
+        .ci-val {
+            font-size: .9375rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .soc-row {
+            display: flex;
+            gap: .625rem;
+            margin-top: 1.5rem;
+        }
+
+        .soc-a {
+            width: 40px;
+            height: 40px;
+            background: #e9ecef;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            transition: all .2s;
+            font-size: .9rem;
+        }
+
+        .soc-a:hover {
+            background: var(--tm-blue);
+            color: #fff;
+        }
+
+        .form-box {
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 20px;
+            padding: 2.25rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, .06);
+        }
+
+        .fb-title {
+            font-size: 1.0625rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .cf-lbl {
+            font-size: .875rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: .4rem;
+            display: block;
+        }
+
+        .cf-input {
+            width: 100%;
+            padding: .8125rem 1rem;
+            border: 1.5px solid #e9ecef;
+            border-radius: 10px;
+            background: #f7f7f7;
+            font-size: .9375rem;
+            color: var(--tm-dark);
+            font-family: inherit;
+            transition: border-color .2s, box-shadow .2s;
+            outline: none;
+        }
+
+        .cf-input:focus {
+            border-color: var(--tm-blue);
+            box-shadow: 0 0 0 3px rgba(3, 164, 237, .12);
+            background: #fff;
+        }
+
+        .cf-input::placeholder {
+            color: #aaa;
+        }
+
+        textarea.cf-input {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .cf-hint {
+            font-size: .8rem;
+            color: #888;
+            margin-top: .35rem;
+        }
+
+        .cf-alert {
+            padding: .875rem 1.125rem;
+            border-radius: 10px;
+            font-size: .9rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: .625rem;
+        }
+
+        .cf-ok {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .cf-err {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .cf-wrn {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .cf-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            color: inherit;
+            opacity: .6;
+        }
+
+        /* ── Footer ────────────────────────────────────────────────────── */
+        .site-footer {
+            background: var(--tm-dark);
+            padding: 64px 0 32px;
+        }
+
+        .ft-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            padding-bottom: 3rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, .07);
+        }
+
+        .ft-tag {
+            font-size: .9375rem;
+            color: rgba(255, 255, 255, .65);
+            line-height: 1.75;
+            margin-top: .875rem;
+            max-width: 260px;
+        }
+
+        .ft-ttl {
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .7);
+            margin-bottom: 1rem;
+        }
+
+        .ft-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: .5rem;
+        }
+
+        .ft-list a {
+            color: rgba(255, 255, 255, .65);
+            font-size: .9rem;
+            transition: color .2s;
+        }
+
+        .ft-list a:hover {
+            color: #fff;
+        }
+
+        .ft-bot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .ft-copy {
+            font-size: .875rem;
+            color: rgba(255, 255, 255, .5);
+            margin: 0;
+            text-align: left;
+        }
+
+        .ft-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .ft-links a {
+            font-size: .875rem;
+            color: rgba(255, 255, 255, .5);
+            transition: color .2s;
+        }
+
+        .ft-links a:hover {
+            color: rgba(255, 255, 255, .8);
+        }
+
+        /* ── Shared Buttons ────────────────────────────────────────────── */
+        .btn-fill {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            background: var(--tm-blue);
+            color: #fff;
+            padding: .875rem 1.875rem;
+            border-radius: 23px;
+            font-weight: 600;
+            font-size: .9375rem;
+            box-shadow: 0 6px 20px rgba(3, 164, 237, .3);
+            transition: all .2s;
+        }
+
+        .btn-fill:hover {
+            background: #0283be;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            background: transparent;
+            color: #555;
+            padding: .875rem 1.875rem;
+            border-radius: 23px;
+            font-weight: 600;
+            font-size: .9375rem;
+            border: 1.5px solid #d0d0d0;
+            transition: all .2s;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--tm-blue);
+            color: var(--tm-blue);
+            background: #e8f6fd;
+        }
+
+        .btn-ghost-white {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            background: transparent;
+            color: rgba(255, 255, 255, .85);
+            border: 1.5px solid rgba(255, 255, 255, .3);
+            border-radius: 23px;
+            padding: .875rem 1.875rem;
+            font-weight: 600;
+            font-size: .9375rem;
+            transition: all .2s;
+        }
+
+        .btn-ghost-white:hover {
+            background: rgba(255, 255, 255, .1);
+            border-color: rgba(255, 255, 255, .6);
+            color: #fff;
+        }
+
+        /* ── SEO Section ───────────────────────────────────────────────── */
+        .seo-section {
+            padding: 60px 0;
+            background: #fff;
+        }
+
+        .seo-section h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--tm-dark);
+            margin-bottom: .875rem;
+        }
+
+        /* ── Responsive ────────────────────────────────────────────────── */
+        @media (max-width:1024px) {
+            .steps-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .steps-grid::before {
+                display: none;
+            }
+
+            .ft-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width:768px) {
+            .fstat {
+                position: static;
+                min-width: unset;
+            }
+
+            .fstat.tr,
+            .fstat.bl {
+                top: auto;
+                right: auto;
+                bottom: auto;
+                left: auto;
+            }
+
+            .ab-img-wrap {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .ab-img,
+            .ab-ph {
+                width: 220px;
+                height: 220px;
+            }
+
+            .stats-band .stat-col {
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, .1);
+            }
+
+            .stats-band .stat-col:last-child {
+                border-bottom: none;
+            }
+        }
+
+        @media (max-width:575px) {
+            .steps-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .ft-grid {
+                grid-template-columns: 1fr;
+                gap: 1.75rem;
+            }
+
+            .ft-bot {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ─── PRELOADER ─────────────────────────────────────────────────────────── -->
+    <div class="js-preloader">
+        <div class="preloader-inner">
+            <div class="dot"></div>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+    </div>
+
+    <!-- ─── HEADER / NAVBAR ──────────────────────────────────────────────────── -->
+    <header class="header-area header-sticky" id="siteHeader">
+        <div class="container">
+            <div class="main-nav">
+
+                <!-- Logo -->
+                <a href="<?= base_url() ?>" class="logo">
+                    <?php
+                    $logo_lebar  = max(36, min((int)($profile->logo_lebar ?? 40), 64));
+                    $logo_radius = $profile->logo_radius ?? 8;
+                    $logo_teks   = !isset($profile->logo_tampil_teks) || $profile->logo_tampil_teks;
+                    $logo_nav_h  = max(32, min($logo_lebar, 48));
+                    $logo_meta_w = $logo_nav_h * 3;
+                    $logo_meta_h = $logo_nav_h;
+                    $font_size   = max(14, round($logo_lebar * .45));
+                    ?>
+                    <?php if (!empty($profile->logo)): ?>
+                        <img src="<?= base_url('uploads/logo/' . $profile->logo) ?>"
+                            style="height:<?= $logo_nav_h ?>px;width:auto;max-width:160px;object-fit:contain;vertical-align:middle;"
+                            alt="<?= htmlspecialchars($profile->nama_bisnis ?? '2Arah Tech') ?>"
+                            width="<?= $logo_meta_w ?>" height="<?= $logo_meta_h ?>"
+                            fetchpriority="high" decoding="async">
+                    <?php else: ?>
+                        <span style="width:<?= $logo_lebar ?>px;height:<?= $logo_lebar ?>px;border-radius:<?= $logo_radius ?>px;background:#03a4ed;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:<?= $font_size ?>px;flex-shrink:0;vertical-align:middle;">
+                            <?= htmlspecialchars($profile->logo_inisial ?? 'W') ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ($logo_teks): ?>
+                        <h4 style="display:inline;margin-left:.5rem;vertical-align:middle;">
+                            <?= htmlspecialchars($profile->nama_bisnis_1 ?? ($profile->nama_bisnis ?? 'WebCraft')) ?><span><?= htmlspecialchars($profile->nama_bisnis_2 ?? 'Studio') ?></span>
+                        </h4>
+                    <?php endif; ?>
+                </a>
+
+                <!-- Navigation -->
+                <nav>
+                    <ul class="nav" id="mainNav">
+                        <li><a href="#home" class="active">Home</a></li>
+                        <li><a href="#services">Services</a></li>
+                        <li><a href="#portfolio">Portfolio</a></li>
+                        <li><a href="#pricing">Pricing</a></li>
+                        <li><a href="#about">About</a></li>
+                        <li><a href="#contact">Konsultasi</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Mobile hamburger (template default) -->
+                <span class="menu-trigger" id="menuTrigger" onclick="toggleMobMenu()">
+                    <span></span>
+                </span>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile overlay backdrop -->
+    <div class="mob-bg" id="mobBg" onclick="closeMobMenu()"></div>
+
+    <main id="main-content">
+
+        <!-- ─── HERO / MAIN BANNER ───────────────────────────────────────────── -->
+        <section class="main-banner" id="home">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-6 align-self-center" data-aos="fade-right" data-aos-duration="700">
+                        <div class="left-content">
+                            <h6>
+                                <span class="hero-dot"></span>
+                                <?= htmlspecialchars($profile->hero_badge ?? 'Terbuka untuk Project Baru') ?>
+                            </h6>
+                            <h2>
+                                <?= htmlspecialchars($profile->hero_title_1 ?? 'Kami Bangun Website yang') ?><br>
+                                <em><?= htmlspecialchars($profile->hero_title_2 ?? 'Menghasilkan') ?></em>
+                            </h2>
+                            <p>
+                                <?= htmlspecialchars($profile->hero_desc ?? 'Dari landing page hingga sistem web kompleks — kami rancang website profesional yang tampil memukau dan mendorong pertumbuhan bisnis Anda.') ?>
+                            </p>
+                            <div class="d-flex gap-3 flex-wrap mt-4">
+                                <a href="#contact" class="btn-fill">
+                                    <i class="fas fa-rocket"></i>
+                                    <?= htmlspecialchars($profile->hero_btn_primary ?? 'Mulai Project Sekarang') ?>
+                                </a>
+                                <a href="#portfolio" class="btn-ghost">
+                                    <i class="fas fa-eye"></i>
+                                    <?= htmlspecialchars($profile->hero_btn_secondary ?? 'Lihat Portfolio') ?>
+                                </a>
+                            </div>
+                            <?php if (!isset($profile->trust_tampil) || $profile->trust_tampil): ?>
+                                <div class="hero-trust">
+                                    <div class="hero-avs">
+                                        <span>A</span><span>B</span><span>C</span><span>+</span>
+                                    </div>
+                                    <div class="hero-trust-txt">
+                                        <?= htmlspecialchars($profile->hero_trust_text ?? '50+ klien puas mempercayakan bisnis mereka kepada kami') ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 align-self-center" data-aos="fade-left" data-aos-duration="700" data-aos-delay="100">
+                        <div class="right-image">
+                            <img src="https://placehold.co/776x647" alt="Hero Illustration"
+                                style="border-radius:20px;box-shadow:0 24px 64px rgba(0,0,0,.12);">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── TECH STACK MARQUEE ───────────────────────────────────────────── -->
+        <div class="mq-wrap">
+            <div class="mq-track">
+                <?php $ts_list = !empty($tech_stacks) ? $tech_stacks : []; ?>
+                <?php if (empty($ts_list)):
+                    $fb = [['fab fa-html5', '#e44d26', 'HTML5'], ['fab fa-css3-alt', '#264de4', 'CSS3'], ['fab fa-php', '#8892be', 'PHP'], ['fab fa-laravel', '#ff2d20', 'Laravel'], ['fab fa-react', '#61dbfb', 'React'], ['fas fa-database', '#00758f', 'MySQL'], ['fab fa-js-square', '#f7df1e', 'JavaScript'], ['fab fa-wordpress', '#21759b', 'WordPress'], ['fab fa-figma', '#f24e1e', 'Figma'], ['fab fa-bootstrap', '#7952b3', 'Bootstrap']];
+                    foreach (array_merge($fb, $fb) as $f): ?>
+                        <div class="mq-item"><i class="<?= $f[0] ?>" style="color:<?= $f[1] ?>"></i> <?= $f[2] ?></div>
+                    <?php endforeach;
+                else:
+                    foreach (array_merge($ts_list, $ts_list) as $ts): ?>
+                        <div class="mq-item">
+                            <?php if (!empty($ts->icon)): ?>
+                                <?php if (strpos($ts->icon, 'devicon-') !== false): ?>
+                                    <?php $abbr = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', (string)$ts->nama), 0, 2)); ?>
+                                    <span class="mq-fallback-icon" style="background:<?= htmlspecialchars($ts->warna ?: '#03a4ed') ?>;"><?= $abbr ?: 'TS' ?></span>
+                                <?php else: ?>
+                                    <i class="<?= htmlspecialchars($ts->icon) ?>" style="color:<?= htmlspecialchars($ts->warna) ?>"></i>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?= htmlspecialchars($ts->nama) ?>
+                        </div>
+                <?php endforeach;
+                endif; ?>
+            </div>
+        </div>
+
+        <!-- ─── STATS BAND ───────────────────────────────────────────────────── -->
+        <div class="stats-band">
+            <div class="container">
+                <div class="row justify-content-center">
+                    <?php $stats = [
+                        [$profile->stat_project    ?? '50+', $profile->stat_project_lbl    ?? 'Project Selesai'],
+                        [$profile->stat_klien       ?? '98%', $profile->stat_klien_lbl      ?? 'Klien Puas'],
+                        [$profile->stat_pengalaman  ?? '3th', $profile->stat_pengalaman_lbl ?? 'Pengalaman'],
+                        [$profile->stat_respon      ?? '24h', $profile->stat_respon_lbl     ?? 'Waktu Respon'],
+                    ]; ?>
+                    <?php foreach ($stats as $i => $s): ?>
+                        <div class="col-6 col-md-3 stat-col py-3" data-aos="fade-up" data-aos-delay="<?= $i * 80 ?>">
+                            <span class="sn"><?= htmlspecialchars($s[0]) ?></span>
+                            <div class="sl"><?= htmlspecialchars($s[1]) ?></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── SERVICES ─────────────────────────────────────────────────────── -->
+        <section class="services-section" id="services">
+            <div class="container">
+                <div class="row mb-5" data-aos="fade-up">
+                    <div class="col-lg-7">
+                        <div class="section-heading">
+                            <span class="eyepill">Layanan Kami</span>
+                            <h2>Solusi Digital<br><em>Lengkap untuk Bisnis Anda</em></h2>
+                            <p class="mt-3">Dari desain UI/UX hingga full-stack development — semua dikerjakan dengan standar profesional.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-4">
+                    <?php if (!empty($services)):
+                        $delays = [0, 80, 160, 0, 80, 160];
+                        $i = 0;
+                        foreach ($services as $svc): ?>
+                            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="<?= $delays[$i % 6] ?>">
+                                <div class="svc-card">
+                                    <div class="svc-ic"><i class="<?= htmlspecialchars($svc->icon) ?>"></i></div>
+                                    <h3 class="svc-name"><?= htmlspecialchars($svc->nama) ?></h3>
+                                    <p class="svc-desc"><?= htmlspecialchars($svc->deskripsi) ?></p>
+                                    <?php if (!empty($svc->fitur_array)): ?>
+                                        <ul class="svc-list">
+                                            <?php foreach (array_slice($svc->fitur_array, 0, 5) as $f): ?>
+                                                <li><i class="fas fa-check-circle"></i> <?= htmlspecialchars($f) ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php $i++;
+                        endforeach;
+                    else: ?>
+                        <div class="col-12 text-center py-5" style="color:#aaa;">
+                            <i class="fas fa-concierge-bell fa-3x mb-3 d-block opacity-25"></i>
+                            <p>Layanan belum ditambahkan. Kelola di Admin → Services.</p>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── PROCESS ──────────────────────────────────────────────────────── -->
+        <section class="process-section" id="process">
+            <div class="container">
+                <div class="section-heading text-center" data-aos="fade-up">
+                    <span class="eyepill">Cara Kerja</span>
+                    <h2>Proses yang <em>Transparan</em></h2>
+                    <p class="mt-3 mx-auto" style="max-width:520px;">Kami percaya proses yang jelas adalah kunci kolaborasi yang sukses.</p>
+                </div>
+                <div class="steps-grid">
+                    <?php $stps = [
+                        ['01', 'Konsultasi', 'Diskusi mendalam tentang kebutuhan dan tujuan bisnis Anda — gratis, tanpa biaya tersembunyi.'],
+                        ['02', 'Proposal & Desain', 'Kami kirimkan proposal detail beserta mockup tampilan di Figma untuk persetujuan Anda.'],
+                        ['03', 'Development', 'Coding dimulai dengan laporan progres berkala. Anda bisa memantau perkembangan setiap saat.'],
+                        ['04', 'Launch & Support', 'Website diluncurkan setelah lolos QA. Kami tetap stand-by untuk support pasca-launch.'],
+                    ]; ?>
+                    <?php foreach ($stps as $i => $st): ?>
+                        <div class="step-item" data-aos="fade-up" data-aos-delay="<?= $i * 80 ?>">
+                            <div class="step-num"><?= $st[0] ?></div>
+                            <h3 class="step-title"><?= $st[1] ?></h3>
+                            <p class="step-desc"><?= $st[2] ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── PORTFOLIO ────────────────────────────────────────────────────── -->
+        <section class="portfolio-section" id="portfolio">
+            <div class="container">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-5" data-aos="fade-up">
+                    <div class="section-heading">
+                        <span class="eyepill">Portfolio</span>
+                        <h2>Project yang Sudah<br><em>Kami Kerjakan</em></h2>
+                        <p class="mt-2">Karya terbaik kami untuk berbagai industri dan skala bisnis.</p>
+                    </div>
+                </div>
+                <div class="row g-4" data-aos="fade-up" data-aos-delay="80">
+                    <?php if ($projects && count($projects) > 0):
+                        foreach ($projects as $idx => $project):
+                            $is_extra = $idx >= 6; ?>
+                            <div class="col-md-6 col-lg-4 <?= $is_extra ? 'pf-extra-hidden pf-extra-item' : '' ?>">
+                                <div class="pf-card">
+                                    <div class="pf-thumb">
+                                        <?php if ($project->gambar): ?>
+                                            <img src="<?= base_url('uploads/projects/' . $project->gambar) ?>"
+                                                alt="<?= htmlspecialchars($project->judul) ?>"
+                                                loading="lazy" decoding="async" width="1200" height="720">
+                                        <?php else: ?>
+                                            <i class="fas fa-desktop pf-thumb-ico"></i>
+                                        <?php endif; ?>
+                                        <div class="pf-ov">
+                                            <a href="<?= base_url('home/project_detail/' . $project->id) ?>"><i class="fas fa-eye"></i> Lihat Detail</a>
+                                            <?php if ($project->link_demo): ?>
+                                                <a href="<?= $project->link_demo ?>" target="_blank"><i class="fas fa-external-link-alt"></i> Live Demo</a>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="pf-body">
+                                        <span class="pf-tag"><?= isset($project->kategori) ? htmlspecialchars($project->kategori) : 'Website' ?></span>
+                                        <div class="pf-name"><?= htmlspecialchars($project->judul) ?></div>
+                                        <div class="pf-tech"><?= htmlspecialchars($project->teknologi ?? 'PHP · MySQL · Bootstrap') ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach;
+                    else:
+                        $ph = [['E-Commerce Fashion Store', 'E-Commerce', 'Laravel · Vue.js'], ['Company Profile Manufaktur', 'Company Profile', 'HTML · PHP'], ['Sistem Kasir & Inventory', 'Sistem Web', 'CodeIgniter'], ['Landing Page Properti', 'Landing Page', 'HTML · JS'], ['Portal Berita Online', 'CMS', 'WordPress'], ['Booking Salon Online', 'Aplikasi Web', 'PHP · MySQL']];
+                        foreach ($ph as $p): ?>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="pf-card">
+                                    <div class="pf-thumb"><i class="fas fa-desktop pf-thumb-ico"></i></div>
+                                    <div class="pf-body">
+                                        <span class="pf-tag"><?= $p[1] ?></span>
+                                        <div class="pf-name"><?= $p[0] ?></div>
+                                        <div class="pf-tech"><?= $p[2] ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                    <?php endforeach;
+                    endif; ?>
+                </div>
+                <?php if (!empty($projects) && count($projects) > 6): ?>
+                    <div class="text-center mt-4" data-aos="fade-up">
+                        <button type="button" class="btn-ghost" id="portfolioToggleBtn">
+                            <i class="fas fa-plus-circle"></i> Lihat Lainnya
+                        </button>
+                    </div>
+                <?php endif; ?>
+                <div class="text-center mt-4" data-aos="fade-up">
+                    <a href="#contact" class="btn-ghost"><i class="fas fa-briefcase"></i> Diskusikan Project Anda</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── PRICING ──────────────────────────────────────────────────────── -->
+        <section class="pricing-section" id="pricing">
+            <div class="container">
+                <div class="section-heading text-center mb-5" data-aos="fade-up">
+                    <span class="eyepill">Harga Transparan</span>
+                    <h2>Paket yang Sesuai<br><em>Budget Anda</em></h2>
+                    <p class="mt-3 mx-auto" style="max-width:500px;">Tidak ada biaya tersembunyi. Harga yang kami tampilkan adalah harga final.</p>
+                </div>
+                <div class="row g-4 align-items-start justify-content-center">
+                    <?php if (!empty($pricing)):
+                        $pd = [0, 100, 200];
+                        $pi = 0;
+                        foreach ($pricing as $pkg): ?>
+                            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="<?= $pd[$pi % 3] ?>">
+                                <div class="pr-card <?= $pkg->is_featured ? 'feat' : '' ?>">
+                                    <?php if ($pkg->badge): ?>
+                                        <div class="pr-badge"><?= htmlspecialchars($pkg->badge) ?></div>
+                                    <?php endif; ?>
+                                    <h3 class="pr-name"><?= htmlspecialchars($pkg->nama_paket) ?></h3>
+                                    <p class="pr-desc"><?= htmlspecialchars($pkg->deskripsi) ?></p>
+                                    <div class="pr-amt"><?= htmlspecialchars($pkg->harga) ?></div>
+                                    <div class="pr-note mb-2"><?= htmlspecialchars($pkg->harga_note) ?></div>
+                                    <hr class="pr-div">
+                                    <?php if (!empty($pkg->fitur_array)): ?>
+                                        <ul class="pr-feats">
+                                            <?php foreach ($pkg->fitur_array as $f): ?>
+                                                <li class="<?= !$f['included'] ? 'off' : '' ?>">
+                                                    <i class="fas fa-<?= $f['included'] ? 'check-circle' : 'times-circle' ?>"></i>
+                                                    <?= htmlspecialchars($f['text']) ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                    <a href="#contact" class="btn-pr"><?= $pkg->is_featured ? '🚀 Pilih Paket Ini' : 'Pilih Paket Ini' ?></a>
+                                </div>
+                            </div>
+                        <?php $pi++;
+                        endforeach;
+                    else: ?>
+                        <div class="col-12 text-center py-5" style="color:#aaa;">
+                            <i class="fas fa-tags fa-3x mb-3 d-block opacity-25"></i>
+                            <p>Paket harga belum ditambahkan. Kelola di Admin → Pricing.</p>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <p class="text-center mt-4" style="font-size:.875rem;color:#888;" data-aos="fade-up">
+                    <i class="fas fa-info-circle me-1"></i> Harga dapat bervariasi sesuai kompleksitas. Hubungi kami untuk penawaran yang lebih tepat.
+                </p>
+            </div>
+        </section>
+
+        <!-- ─── ABOUT / TEAM ─────────────────────────────────────────────────── -->
+        <section class="about-section" id="about">
+            <div class="container">
+                <div class="section-heading text-center mb-5" data-aos="fade-up">
+                    <span class="eyepill">Tentang Kami</span>
+                    <h2><?= htmlspecialchars($profile->about_title_1 ?? 'Tim Developer') ?><br>
+                        <em><?= htmlspecialchars($profile->about_title_2 ?? 'Berpengalaman & Terpercaya') ?></em>
+                    </h2>
+                    <p class="mt-3 mx-auto" style="max-width:520px;"><?= htmlspecialchars($profile->deskripsi ?? 'Tim pengembang website profesional berfokus pada kualitas, ketepatan waktu, dan kepuasan klien.') ?></p>
+                </div>
+
+                <?php if (!empty($team_members)):
+                    foreach ($team_members as $idx => $tm):
+                        $even = ($idx % 2 == 0); ?>
+                        <div class="row align-items-center g-5 mb-5" data-aos="fade-up">
+                            <div class="col-lg-5 <?= $even ? '' : 'order-lg-2' ?>">
+                                <div class="ab-img-wrap">
+                                    <?php if ($tm->foto): ?>
+                                        <img src="<?= base_url('uploads/team/' . $tm->foto) ?>" class="ab-img"
+                                            alt="<?= htmlspecialchars($tm->nama) ?>"
+                                            loading="lazy" decoding="async" width="320" height="320">
+                                    <?php else: ?>
+                                        <div class="ab-ph"><i class="fas fa-user-tie"></i></div>
+                                    <?php endif; ?>
+                                    <?php if ($tm->tahun_mulai): ?>
+                                        <div class="fstat tr">
+                                            <span class="fsn"><?= date('Y') - $tm->tahun_mulai ?>+</span>
+                                            <span class="fsl">Tahun Pengalaman</span>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php if ($tm->total_project): ?>
+                                        <div class="fstat bl">
+                                            <span class="fsn"><?= $tm->total_project ?>+</span>
+                                            <span class="fsl">Project Selesai</span>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div class="col-lg-7 <?= $even ? '' : 'order-lg-1' ?>">
+                                <span class="role-pill"><?= htmlspecialchars($tm->role) ?></span>
+                                <h3 class="mem-name"><?= htmlspecialchars($tm->nama) ?></h3>
+                                <?php if ($tm->deskripsi): ?><p class="mem-bio"><?= nl2br(htmlspecialchars($tm->deskripsi)) ?></p><?php endif; ?>
+                                <?php if ($tm->statement): ?><blockquote class="mem-quote">"<?= htmlspecialchars($tm->statement) ?>"</blockquote><?php endif; ?>
+                                <?php if (!empty($tm->skills_array)): ?>
+                                    <div class="sk-label">Teknologi yang Dikuasai</div>
+                                    <div class="sk-tags">
+                                        <?php foreach ($tm->skills_array as $sk): ?>
+                                            <span class="sk-tag">&lt;/&gt; <?= htmlspecialchars($sk) ?></span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <a href="#contact" class="btn-fill"><i class="fas fa-comments"></i> Diskusi Bareng</a>
+                            </div>
+                        </div>
+                        <?php if ($idx < count($team_members) - 1): ?>
+                            <hr class="team-div">
+                        <?php endif; ?>
+                    <?php endforeach;
+                else: ?>
+                    <div class="row align-items-center g-5" data-aos="fade-up">
+                        <div class="col-lg-5">
+                            <div class="ab-img-wrap">
+                                <?php if (isset($profile) && $profile->foto): ?>
+                                    <img src="<?= base_url('uploads/profile/' . $profile->foto) ?>" class="ab-img"
+                                        alt="" loading="lazy" decoding="async" width="320" height="320">
+                                <?php else: ?>
+                                    <div class="ab-ph"><i class="fas fa-users"></i></div>
+                                <?php endif; ?>
+                                <div class="fstat tr">
+                                    <span class="fsn"><?= htmlspecialchars($profile->stat_project ?? '50+') ?></span>
+                                    <span class="fsl">Project Selesai</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-7">
+                            <span class="role-pill">Tim Profesional</span>
+                            <h3 class="mem-name">
+                                <?= htmlspecialchars($profile->about_title_1 ?? 'Tim Developer') ?><br>
+                                <em><?= htmlspecialchars($profile->about_title_2 ?? 'Berpengalaman & Terpercaya') ?></em>
+                            </h3>
+                            <p class="mem-bio"><?= nl2br(htmlspecialchars($profile->deskripsi ?? 'Kami adalah tim pengembang website profesional berfokus pada kualitas dan kepuasan klien.')) ?></p>
+                            <?php if (isset($skills) && $skills): ?>
+                                <div class="sk-label">Teknologi yang Kami Kuasai</div>
+                                <div class="sk-tags">
+                                    <?php foreach ($skills as $skill): ?>
+                                        <span class="sk-tag">&lt;/&gt; <?= htmlspecialchars($skill->nama_skill) ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                            <div class="d-flex gap-3 flex-wrap">
+                                <a href="#contact" class="btn-fill"><i class="fas fa-handshake"></i> Kerja Sama Sekarang</a>
+                                <?php if (isset($profile) && $profile->cv_file): ?>
+                                    <a href="<?= base_url('home/download_cv') ?>" class="btn-ghost">
+                                        <i class="fas fa-download"></i> Company Profile
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (isset($profile) && $profile->cv_file && !empty($team_members)): ?>
+                    <div class="text-center mt-5" data-aos="fade-up">
+                        <a href="<?= base_url('home/download_cv') ?>" class="btn-ghost">
+                            <i class="fas fa-download"></i> Download Company Profile
+                        </a>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <!-- ─── WHY US ────────────────────────────────────────────────────────── -->
+        <section class="why-section">
+            <div class="container">
+                <div class="section-heading text-center mb-5" data-aos="fade-up">
+                    <span class="eyepill">Keunggulan Kami</span>
+                    <h2><?= htmlspecialchars($profile->why_title ?? 'Kenapa Memilih Kami?') ?></h2>
+                    <p class="mt-3 mx-auto" style="max-width:520px;">Kami tidak hanya membangun website — kami membangun fondasi digital jangka panjang untuk bisnis Anda.</p>
+                </div>
+                <div class="row g-4">
+                    <?php $why = [
+                        [$profile->why_1_icon ?? 'fas fa-medal',      $profile->why_1_judul ?? 'Kualitas Tanpa Kompromi', $profile->why_1_desc ?? 'Setiap baris kode ditulis dengan standar tinggi untuk performa dan keamanan optimal.'],
+                        [$profile->why_2_icon ?? 'fas fa-clock',      $profile->why_2_judul ?? 'Tepat Waktu, Selalu',    $profile->why_2_desc ?? 'Deadline adalah komitmen kami. Setiap project diselesaikan sesuai timeline yang disepakati.'],
+                        [$profile->why_3_icon ?? 'fas fa-headset',    $profile->why_3_judul ?? 'Support Responsif',      $profile->why_3_desc ?? 'Tim kami siap membantu via WhatsApp & email dengan respon cepat di jam kerja.'],
+                        [$profile->why_4_icon ?? 'fas fa-shield-alt', $profile->why_4_judul ?? 'Harga Transparan',       $profile->why_4_desc ?? 'Tidak ada biaya tersembunyi. Semua biaya sudah tercantum jelas di proposal.'],
+                    ]; ?>
+                    <?php foreach ($why as $i => $w): ?>
+                        <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="<?= $i * 80 ?>">
+                            <div class="why-card">
+                                <div class="why-ic"><i class="<?= htmlspecialchars($w[0]) ?>"></i></div>
+                                <div class="why-name"><?= htmlspecialchars($w[1]) ?></div>
+                                <div class="why-desc"><?= htmlspecialchars($w[2]) ?></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── DEV QUOTES ───────────────────────────────────────────────────── -->
+        <?php if (!empty($dev_quotes)): ?>
+            <section class="q-sec">
+                <div class="container">
+                    <div class="section-heading text-center mb-5" data-aos="fade-up">
+                        <span class="eyepill" style="background:rgba(3,164,237,.15);color:#03a4ed;border-color:rgba(3,164,237,.3);">Dari Tim Kami</span>
+                        <h2 style="color:#fff;">Ungkapan dari<br><em style="color:#03a4ed;">Developer Kami</em></h2>
+                        <p class="mt-3 mx-auto" style="color:rgba(255,255,255,.5);max-width:480px;">Filosofi dan semangat kerja tim kami dalam setiap project.</p>
+                    </div>
+                    <div class="row g-4">
+                        <?php foreach ($dev_quotes as $qi => $dq): ?>
+                            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="<?= ($qi % 3) * 80 ?>">
+                                <div class="q-card">
+                                    <span class="q-mark">"</span>
+                                    <p class="q-text"><?= htmlspecialchars($dq->quote) ?></p>
+                                    <div class="q-auth">
+                                        <?php if ($dq->member_foto): ?>
+                                            <img src="<?= base_url('uploads/team/' . $dq->member_foto) ?>" class="q-av"
+                                                alt="" loading="lazy" decoding="async" width="44" height="44">
+                                        <?php else: ?>
+                                            <div class="q-in"><?= strtoupper(substr($dq->member_nama ?? 'T', 0, 1)) ?></div>
+                                        <?php endif; ?>
+                                        <div>
+                                            <div class="q-nm"><?= htmlspecialchars($dq->member_nama ?? '-') ?></div>
+                                            <div class="q-rl"><?= htmlspecialchars($dq->member_role ?? '') ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <!-- ─── TESTIMONIALS ─────────────────────────────────────────────────── -->
+        <section class="testimonials-section">
+            <div class="container">
+                <div class="section-heading text-center mb-5" data-aos="fade-up">
+                    <span class="eyepill">Testimoni Klien</span>
+                    <h2>Kata Mereka yang<br><em>Sudah Percaya Kami</em></h2>
+                </div>
+                <div class="row g-4">
+                    <?php if (!empty($testimonials)):
+                        $td = [0, 100, 200];
+                        $ti = 0;
+                        foreach ($testimonials as $t): ?>
+                            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="<?= $td[$ti % 3] ?>">
+                                <div class="t-card">
+                                    <div class="t-stars">
+                                        <?php for ($r = 0; $r < $t->rating; $r++) echo '★';
+                                        for ($r = $t->rating; $r < 5; $r++) echo '☆'; ?>
+                                    </div>
+                                    <p class="t-text">"<?= htmlspecialchars($t->isi) ?>"</p>
+                                    <div class="t-auth">
+                                        <div class="t-av">
+                                            <?php if ($t->foto): ?>
+                                                <img src="<?= base_url('uploads/testimonials/' . $t->foto) ?>"
+                                                    alt="" loading="lazy" decoding="async" width="44" height="44">
+                                            <?php else: ?>
+                                                <?= strtoupper(substr($t->nama, 0, 2)) ?>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div>
+                                            <div class="t-nm"><?= htmlspecialchars($t->nama) ?></div>
+                                            <div class="t-rl"><?= htmlspecialchars($t->jabatan) ?><?= $t->perusahaan ? ', ' . htmlspecialchars($t->perusahaan) : '' ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php $ti++;
+                        endforeach;
+                    else: ?>
+                        <div class="col-12 text-center py-5" style="color:#aaa;">
+                            <i class="fas fa-star fa-3x mb-3 d-block opacity-25"></i>
+                            <p>Belum ada testimoni. Tambahkan di Admin → Testimoni.</p>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── CTA BAND ─────────────────────────────────────────────────────── -->
+        <div class="cta-band">
+            <div class="container">
+                <div class="cta-in" data-aos="fade-up">
+                    <span class="eyepill">Siap Memulai?</span>
+                    <h2 class="mt-3 mb-3"><?= htmlspecialchars($profile->cta_title ?? 'Wujudkan Website Impian Bisnis Anda Hari Ini') ?></h2>
+                    <p class="mb-4 mx-auto" style="max-width:520px;"><?= htmlspecialchars($profile->cta_desc ?? 'Konsultasi pertama GRATIS. Ceritakan kebutuhan Anda dan kami siapkan solusi terbaik.') ?></p>
+                    <div class="d-flex gap-3 justify-content-center flex-wrap">
+                        <div class="main-white-button">
+                            <a href="#contact"><i class="fas fa-comments me-1"></i>Konsultasi Gratis Sekarang</a>
+                        </div>
+                        <a href="https://wa.me/<?= isset($profile) && $profile->telepon ? preg_replace('/[^0-9]/', '', $profile->telepon) : '6281234567890' ?>"
+                            target="_blank" class="btn-ghost-white">
+                            <i class="fab fa-whatsapp"></i> Chat via WhatsApp
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── CONTACT ───────────────────────────────────────────────────────── -->
+        <section class="contact-section" id="contact">
+            <div class="container">
+                <div class="row g-5 align-items-start">
+                    <div class="col-lg-5" data-aos="fade-right">
+                        <div class="section-heading">
+                            <span class="eyepill">Hubungi Kami</span>
+                            <h2>Yuk, Mulai<br><em>Diskusi!</em></h2>
+                        </div>
+                        <p class="mb-4" style="line-height:1.8;color:#555;">Ceritakan kebutuhan website Anda. Kami akan respon dalam maksimal 1×24 jam di hari kerja.</p>
+
+                        <?php if (isset($profile) && $profile->email): ?>
+                            <div class="contact-info-item">
+                                <div class="ci-ic"><i class="fas fa-envelope"></i></div>
+                                <div>
+                                    <div class="ci-lbl">Email</div>
+                                    <div class="ci-val"><?= htmlspecialchars(str_replace('@', ' [at] ', (string)$profile->email)) ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (isset($profile) && $profile->telepon): ?>
+                            <div class="contact-info-item">
+                                <div class="ci-ic"><i class="fab fa-whatsapp"></i></div>
+                                <div>
+                                    <div class="ci-lbl">WhatsApp</div>
+                                    <div class="ci-val"><?= $profile->telepon ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (isset($profile) && $profile->alamat): ?>
+                            <div class="contact-info-item">
+                                <div class="ci-ic"><i class="fas fa-map-marker-alt"></i></div>
+                                <div>
+                                    <div class="ci-lbl">Lokasi</div>
+                                    <div class="ci-val"><?= $profile->alamat ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (isset($social_links) && $social_links): ?>
+                            <div class="soc-row">
+                                <?php foreach ($social_links as $s): ?>
+                                    <a href="<?= $s->url ?>" target="_blank" rel="noopener noreferrer"
+                                        class="soc-a"
+                                        aria-label="<?= htmlspecialchars($s->platform ?: 'Social Link') ?>"
+                                        title="<?= htmlspecialchars($s->platform ?: 'Social Link') ?>">
+                                        <i class="<?= $s->icon ?>"></i>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="col-lg-7" data-aos="fade-left" data-aos-delay="100">
+                        <?php if ($this->session->flashdata('contact_success')): ?>
+                            <div class="cf-alert cf-ok">
+                                <i class="fas fa-check-circle"></i>
+                                <?= $this->session->flashdata('contact_success') ?>
+                                <button class="cf-close" onclick="this.parentElement.remove()">×</button>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($this->session->flashdata('contact_error')): ?>
+                            <div class="cf-alert cf-err">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <?= $this->session->flashdata('contact_error') ?>
+                                <button class="cf-close" onclick="this.parentElement.remove()">×</button>
+                            </div>
+                        <?php endif; ?>
+                        <?php
+                        $this->load->model('Rate_limit_model');
+                        $remaining = $this->Rate_limit_model->get_remaining_attempts($this->input->ip_address());
+                        if ($remaining < 3 && $remaining > 0): ?>
+                            <div class="cf-alert cf-wrn">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                Sisa percobaan kirim pesan: <strong><?= $remaining ?>x</strong>
+                            </div>
+                        <?php endif; ?>
+                        <div class="form-box">
+                            <div class="fb-title"><i class="fas fa-paper-plane" style="color:#03a4ed;"></i> Kirim Pesan / Request Quote</div>
+                            <form action="<?= base_url('home/send_message') ?>" method="post" enctype="multipart/form-data">
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label class="cf-lbl" for="cf_nama">Nama Lengkap *</label>
+                                        <input id="cf_nama" type="text" class="cf-input" name="nama" placeholder="Nama Anda" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="cf-lbl" for="cf_email">Email *</label>
+                                        <input id="cf_email" type="email" class="cf-input" name="email" placeholder="email@anda.com" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="cf-lbl" for="cf_subjek">Jenis Layanan</label>
+                                    <select id="cf_subjek" class="cf-input" name="subjek" required>
+                                        <option value="">-- Pilih Layanan --</option>
+                                        <option>Landing Page</option>
+                                        <option>Website Company Profile</option>
+                                        <option>Toko Online / E-Commerce</option>
+                                        <option>Sistem Web Custom</option>
+                                        <option>Desain UI/UX</option>
+                                        <option>Optimasi &amp; Maintenance</option>
+                                        <option>Lainnya</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="cf-lbl" for="cf_pesan">Ceritakan Kebutuhan Anda *</label>
+                                    <textarea id="cf_pesan" class="cf-input" name="pesan" rows="4"
+                                        placeholder="Jelaskan project Anda: fitur, timeline, referensi, dll." required></textarea>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="cf-lbl" for="cf_lampiran">Lampiran (Opsional)</label>
+                                    <input id="cf_lampiran" type="file" class="cf-input" name="lampiran"
+                                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <div class="cf-hint"><i class="fas fa-info-circle me-1"></i>PDF, DOC, JPG, PNG. Maks: 2MB.</div>
+                                </div>
+                                <button type="submit" class="btn-fill w-100 justify-content-center"
+                                    style="border:none;cursor:pointer;padding:1rem;font-size:1rem;">
+                                    <i class="fas fa-paper-plane"></i> Kirim Pesan Sekarang
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── SEO TEXT ──────────────────────────────────────────────────────── -->
+        <section class="seo-section" id="seo-service">
+            <div class="container">
+                <div class="text-start mx-auto" style="max-width:920px;">
+                    <h2>2Arah Tech - Jasa Design Web dan Jasa Pembuatan App</h2>
+                    <p class="mt-2">
+                        2Arah Tech melayani jasa design web, jasa design apps, jasa pembuatan web, jasa pembuatan app, jasa pembuatan website, dan jasa pembuatan aplikasi untuk bisnis, startup, serta UMKM di Indonesia.
+                    </p>
+                </div>
+                <?php if (!empty($seo_keyword_targets)): ?>
+                    <div style="max-width:920px;margin:.75rem auto 0;color:#666;line-height:1.8;font-size:1rem;">
+                        <p style="margin-bottom:.6rem;"><strong>Pencarian populer:</strong></p>
+                        <p style="margin-bottom:0;"><?= html_escape(implode(', ', $seo_keyword_targets)) ?></p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ─── FOOTER ────────────────────────────────────────────────────────────── -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="ft-grid">
+                <?php
+                $fl = max(52, min((int)($profile->logo_lebar ?? 56), 72));
+                $fr = $profile->logo_radius ?? 9;
+                $lt = !isset($profile->logo_tampil_teks) || $profile->logo_tampil_teks;
+                ?>
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <?php if (!empty($profile->logo)): ?>
+                            <img src="<?= base_url('uploads/logo/' . $profile->logo) ?>"
+                                style="height:<?= $fl ?>px;width:auto;max-width:120px;object-fit:contain;"
+                                alt="logo" loading="lazy" decoding="async" width="120" height="<?= $fl ?>">
+                        <?php else: ?>
+                            <div style="width:<?= $fl ?>px;height:<?= $fl ?>px;border-radius:<?= $fr ?>px;background:#03a4ed;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:<?= round($fl * .45) ?>px;flex-shrink:0;">
+                                <?= htmlspecialchars($profile->logo_inisial ?? 'W') ?>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($lt): ?>
+                            <span style="font-weight:800;color:#fff;font-size:1.0625rem;letter-spacing:-.02em;">
+                                <?= htmlspecialchars($profile->nama_bisnis_1 ?? ($profile->nama_bisnis ?? 'WebCraft')) ?><span style="color:#03a4ed;"><?= htmlspecialchars($profile->nama_bisnis_2 ?? 'Studio') ?></span>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <p class="ft-tag"><?= htmlspecialchars($profile->tagline ?? 'Jasa pembuatan website profesional untuk bisnis Anda.') ?></p>
+                    <?php if (isset($social_links) && $social_links): ?>
+                        <div class="d-flex gap-2 mt-3">
+                            <?php foreach ($social_links as $s): ?>
+                                <a href="<?= $s->url ?>" target="_blank" rel="noopener noreferrer"
+                                    aria-label="<?= htmlspecialchars($s->platform ?: 'Social Link') ?>"
+                                    title="<?= htmlspecialchars($s->platform ?: 'Social Link') ?>"
+                                    style="width:34px;height:34px;background:rgba(255,255,255,.07);border-radius:8px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.5);font-size:.875rem;transition:all .2s;"
+                                    onmouseover="this.style.background='#03a4ed';this.style.color='#fff'"
+                                    onmouseout="this.style.background='rgba(255,255,255,.07)';this.style.color='rgba(255,255,255,.5)'">
+                                    <i class="<?= $s->icon ?>"></i>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <div class="ft-ttl">Layanan</div>
+                    <ul class="ft-list">
+                        <?php if (!empty($services)):
+                            foreach (array_slice($services, 0, 5) as $fs): ?>
+                                <li><a href="#services"><?= htmlspecialchars($fs->nama) ?></a></li>
+                            <?php endforeach;
+                        else: ?>
+                            <li><a href="#services">Landing Page</a></li>
+                            <li><a href="#services">Company Profile</a></li>
+                            <li><a href="#services">E-Commerce</a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+                <div>
+                    <div class="ft-ttl">Navigasi</div>
+                    <ul class="ft-list">
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#portfolio">Portfolio</a></li>
+                        <li><a href="#pricing">Pricing</a></li>
+                        <li><a href="#about">About</a></li>
+                        <li><a href="#contact">Kontak</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="ft-ttl">Kontak</div>
+                    <ul class="ft-list">
+                        <?php if (isset($profile) && $profile->email): ?>
+                            <li><a href="#" onclick="return false;"><?= htmlspecialchars(str_replace('@', ' [at] ', (string)$profile->email)) ?></a></li>
+                        <?php endif; ?>
+                        <?php if (isset($profile) && $profile->telepon): ?>
+                            <li><a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $profile->telepon) ?>"
+                                    target="_blank" rel="noopener noreferrer"><?= $profile->telepon ?></a></li>
+                        <?php endif; ?>
+                        <?php if (isset($profile) && $profile->alamat): ?>
+                            <li><a href="#"><?= $profile->alamat ?></a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            </div>
+            <div class="ft-bot">
+                <p class="ft-copy">© <?= date('Y') ?> <?= htmlspecialchars($profile->nama_bisnis ?? $profile->nama_lengkap ?? 'WebCraft Studio') ?>. All rights reserved.</p>
+                <div class="ft-links">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ─── VENDOR SCRIPTS ────────────────────────────────────────────────────── -->
+    <script src="<?= base_url('assets/vendor/jquery/jquery.min.js') ?>"></script>
+    <script src="<?= base_url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
+
+    <script>
+        (function() {
+            'use strict';
+
+            var mobMenuOpen = false;
+            var header = document.getElementById('siteHeader');
+            var menuTrigger = document.getElementById('menuTrigger');
+            var mainNav = document.getElementById('mainNav');
+            var mobBg = document.getElementById('mobBg');
+            var secs = document.querySelectorAll('section[id]');
+            var navLinks = document.querySelectorAll('.header-area .main-nav .nav li a');
+
+            /* ── Preloader ───────────────────────────────────────────────── */
+            window.addEventListener('load', function() {
+                var pl = document.querySelector('.js-preloader');
+                if (pl) setTimeout(function() {
+                    pl.classList.add('loaded');
+                }, 350);
+            });
+
+            /* ── Sticky nav — usa class "background-header" dari template ── */
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 20) {
+                    if (header) header.classList.add('background-header');
+                } else {
+                    if (header) header.classList.remove('background-header');
+                }
+            }, {
+                passive: true
+            });
+
+            /* ── Mobile menu ─────────────────────────────────────────────── */
+            function setMobMenu(open) {
+                mobMenuOpen = !!open;
+                if (menuTrigger) menuTrigger.classList.toggle('active', mobMenuOpen);
+                if (mainNav) mainNav.style.display = mobMenuOpen ? 'block' : '';
+                if (mobBg) mobBg.classList.toggle('open', mobMenuOpen);
+                document.documentElement.classList.toggle('menu-open', mobMenuOpen);
+                document.body.classList.toggle('menu-open', mobMenuOpen);
+            }
+
+            /* Ekspor ke global agar bisa dipanggil dari onclick di HTML */
+            window.toggleMobMenu = function() {
+                setMobMenu(!mobMenuOpen);
+            };
+            window.closeMobMenu = function() {
+                setMobMenu(false);
+            };
+
+            if (mobBg) mobBg.addEventListener('click', function() {
+                setMobMenu(false);
+            });
+
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 767 && mobMenuOpen) setMobMenu(false);
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && mobMenuOpen) setMobMenu(false);
+            });
+
+            /* ── Active nav link on scroll ───────────────────────────────── */
+            if ('IntersectionObserver' in window && secs.length) {
+                var secObserver = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (!entry.isIntersecting) return;
+                        navLinks.forEach(function(a) {
+                            a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+                        });
+                    });
+                }, {
+                    threshold: 0.3,
+                    rootMargin: '-10% 0px -60% 0px'
+                });
+                secs.forEach(function(s) {
+                    secObserver.observe(s);
+                });
+            }
+
+            /* ── Smooth scroll ───────────────────────────────────────────── */
+            document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+                a.addEventListener('click', function(e) {
+                    var id = a.getAttribute('href');
+                    if (id.length <= 1) return;
+                    var el = document.querySelector(id);
+                    if (!el) return;
+                    e.preventDefault();
+                    if (mobMenuOpen) setMobMenu(false);
+                    window.scrollTo({
+                        top: el.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            /* ── Portfolio "show more" button ────────────────────────────── */
+            var portfolioToggleBtn = document.getElementById('portfolioToggleBtn');
+            if (portfolioToggleBtn) {
+                portfolioToggleBtn.addEventListener('click', function() {
+                    var hidden = document.querySelectorAll('.pf-extra-item.pf-extra-hidden');
+                    if (!hidden.length) return;
+                    hidden.forEach(function(item) {
+                        item.classList.remove('pf-extra-hidden');
+                    });
+                    portfolioToggleBtn.innerHTML = '<i class="fas fa-check-circle"></i> Semua Project Ditampilkan';
+                    portfolioToggleBtn.disabled = true;
+                });
+            }
+
+            /* ── AOS (lazy-loaded for performance) ───────────────────────── */
+            function initAOS() {
+                if (!window.AOS) return;
+                window.AOS.init({
+                    duration: 600,
+                    once: true,
+                    offset: 60
+                });
+            }
+
+            function loadAOS() {
+                if (!document.querySelector('link[data-aos-style]')) {
+                    var css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'https://unpkg.com/aos@2.3.1/dist/aos.css';
+                    css.setAttribute('data-aos-style', '1');
+                    document.head.appendChild(css);
+                }
+                var s = document.createElement('script');
+                s.src = 'https://unpkg.com/aos@2.3.1/dist/aos.js';
+                s.async = true;
+                s.onload = initAOS;
+                document.body.appendChild(s);
+            }
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(loadAOS, {
+                    timeout: 1200
+                });
+            } else {
+                window.addEventListener('load', loadAOS, {
+                    once: true
+                });
+            }
+
+        })();
+    </script>
+
+</body>
+
+</html>

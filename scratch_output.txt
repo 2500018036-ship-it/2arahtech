@@ -1,0 +1,287 @@
+$seo_title = isset($seo['title']) ? $seo['title'] : ((($profile && $profile->nama_bisnis) ? $profile->nama_bisnis : 'WebCraft Studio') . ' — ' . (($profile && $profile->tagline) ? $profile->tagline : 'Jasa Pembuatan Website Profesional'));
+    $seo_description = isset($seo['description']) ? $seo['description'] : (($profile && !empty($profile->hero_desc)) ? $profile->hero_desc : 'Jasa pembuatan website profesional untuk bisnis, company profile, dan sistem web custom.');
+    $seo_keywords = isset($seo['keywords']) ? $seo['keywords'] : 'jasa design web, jasa design apps, jasa pembuatan web, jasa pembuatan app, jasa pembuatan website, jasa pembuatan aplikasi, 2arah tech';
+    $seo_canonical = isset($seo['canonical']) ? $seo['canonical'] : current_url();
+    $seo_og_image = isset($seo['og_image']) ? $seo['og_image'] : '';
+    $seo_schema_json = isset($seo['schema_json']) ? $seo['schema_json'] : '';
+    $seo_brand_name = isset($seo['brand_name']) ? $seo['brand_name'] : '2Arah Tech';
+    $seo_keyword_targets = isset($seo['keyword_targets']) && is_array($seo['keyword_targets']) ? $seo['keyword_targets'] : [];
+ECHO: html_escape($seo_title)
+ECHO: html_escape($seo_description)
+ECHO: html_escape($seo_keywords)
+ECHO: html_escape($seo_brand_name)
+ECHO: html_escape($seo_canonical)
+ECHO: html_escape(base_url('sitemap.xml'))
+ECHO: html_escape($seo_brand_name)
+ECHO: html_escape($seo_title)
+ECHO: html_escape($seo_description)
+ECHO: html_escape($seo_canonical)
+if (!empty($seo_og_image)):
+ECHO: html_escape($seo_og_image)
+ECHO: html_escape($seo_title)
+ECHO: html_escape($seo_description)
+if (!empty($seo_og_image)):
+ECHO: html_escape($seo_og_image)
+if (!empty($seo_schema_json)):
+ECHO: $seo_schema_json
+$logo_lebar  = (int)($profile->logo_lebar  ?? 36);
+                $logo_radius = (int)($profile->logo_radius ?? 9);
+                $logo_teks   = !isset($profile->logo_tampil_teks) || $profile->logo_tampil_teks;
+                $font_size   = max(10, round($logo_lebar * 0.44));
+                $has_logo    = !empty($profile->logo);
+                $logo_nav_h  = max(36, min($logo_lebar, 72));
+                $logo_meta_w = max(180, $logo_nav_h * 2);
+                $logo_meta_h = $logo_nav_h;
+                if ($has_logo) {
+                    $logo_path = FCPATH . 'uploads/logo/' . $profile->logo;
+                    if (is_file($logo_path)) {
+                        $logo_size = @getimagesize($logo_path);
+                        if (!empty($logo_size[0]) && !empty($logo_size[1])) {
+                            $logo_meta_w = (int)$logo_size[0];
+                            $logo_meta_h = (int)$logo_size[1];
+                        }
+                    }
+                }
+if ($has_logo):
+ECHO: base_url('uploads/logo/' . $profile->logo)
+ECHO: $logo_nav_h
+ECHO: htmlspecialchars($profile->nama_bisnis ?? '2Arah Tech')
+ECHO: $logo_meta_w
+ECHO: $logo_meta_h
+ECHO: $logo_lebar
+ECHO: $logo_lebar
+ECHO: $logo_radius
+ECHO: $font_size
+ECHO: htmlspecialchars($profile->logo_inisial ?? 'W')
+if ($logo_teks):
+ECHO: htmlspecialchars($profile->nama_bisnis_1 ?? ($profile->nama_bisnis ?? 'WebCraft'))
+ECHO: htmlspecialchars($profile->nama_bisnis_2 ?? 'Studio')
+ECHO: htmlspecialchars($profile->hero_badge ?? 'Terbuka untuk Project Baru')
+ECHO: htmlspecialchars($profile->hero_title_1 ?? 'Kami Bangun Website yang')
+ECHO: htmlspecialchars($profile->hero_title_2 ?? 'Menghasilkan')
+ECHO: htmlspecialchars($profile->hero_desc ?? 'Dari landing page hingga sistem web kompleks — kami rancang website profesional yang tampil memukau dan mendorong pertumbuhan bisnis Anda.')
+ECHO: htmlspecialchars($profile->hero_btn_primary ?? 'Mulai Project Sekarang')
+ECHO: htmlspecialchars($profile->hero_btn_secondary ?? 'Lihat Portfolio')
+if (!isset($profile->trust_tampil) || $profile->trust_tampil):
+ECHO: htmlspecialchars($profile->hero_trust_text ?? '50+ klien puas mempercayakan bisnis mereka kepada kami')
+for ($i = 0; $i < 3; $i++):
+$ts_list = !empty($tech_stacks) ? $tech_stacks : [];
+if (empty($ts_list)):
+                $fb = [['fab fa-html5', '#e44d26', 'HTML5'], ['fab fa-css3-alt', '#264de4', 'CSS3'], ['fab fa-php', '#8892be', 'PHP'], ['fab fa-laravel', '#ff2d20', 'Laravel'], ['fab fa-react', '#61dbfb', 'React'], ['fas fa-database', '#00758f', 'MySQL'], ['fab fa-js-square', '#f7df1e', 'JavaScript'], ['fab fa-wordpress', '#21759b', 'WordPress'], ['fab fa-figma', '#f24e1e', 'Figma'], ['fab fa-bootstrap', '#7952b3', 'Bootstrap']];
+                foreach (array_merge($fb, $fb) as $f):
+ECHO: $f[0]
+ECHO: $f[1]
+ECHO: $f[2]
+endforeach;
+            else:
+                foreach (array_merge($ts_list, $ts_list) as $ts):
+if (!empty($ts->icon)):
+if (strpos($ts->icon, 'devicon-') !== false):
+$abbr = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', (string)$ts->nama), 0, 2));
+ECHO: htmlspecialchars($ts->warna ?: '#2563eb')
+ECHO: $abbr ?: 'TS'
+ECHO: htmlspecialchars($ts->icon)
+ECHO: htmlspecialchars($ts->warna)
+ECHO: htmlspecialchars($ts->nama)
+$stats = [
+                    [$profile->stat_project ?? '50+', $profile->stat_project_lbl ?? 'Project Selesai'],
+                    [$profile->stat_klien ?? '98%', $profile->stat_klien_lbl ?? 'Klien Puas'],
+                    [$profile->stat_pengalaman ?? '3th', $profile->stat_pengalaman_lbl ?? 'Pengalaman'],
+                    [$profile->stat_respon ?? '24h', $profile->stat_respon_lbl ?? 'Waktu Respon'],
+                ];
+foreach ($stats as $i => $s):
+ECHO: $i * 80
+ECHO: htmlspecialchars($s[0])
+ECHO: htmlspecialchars($s[1])
+if (!empty($services)):
+                    $delays = [0, 80, 160, 0, 80, 160];
+                    $i = 0;
+                    foreach ($services as $svc):
+ECHO: $delays[$i % 6]
+ECHO: htmlspecialchars($svc->icon)
+ECHO: htmlspecialchars($svc->nama)
+ECHO: htmlspecialchars($svc->deskripsi)
+if (!empty($svc->fitur_array)):
+foreach (array_slice($svc->fitur_array, 0, 5) as $f):
+ECHO: htmlspecialchars($f)
+$i++;
+                    endforeach;
+                else:
+$stps = [['01', 'Konsultasi', 'Diskusi mendalam tentang kebutuhan dan tujuan bisnis Anda — gratis, tanpa biaya tersembunyi.'], ['02', 'Proposal & Desain', 'Kami kirimkan proposal detail beserta mockup tampilan di Figma untuk persetujuan Anda.'], ['03', 'Development', 'Coding dimulai dengan laporan progres berkala. Anda bisa memantau perkembangan setiap saat.'], ['04', 'Launch & Support', 'Website diluncurkan setelah lolos QA. Kami tetap stand-by untuk support pasca-launch.']];
+foreach ($stps as $i => $st):
+ECHO: $i * 80
+ECHO: $st[0]
+ECHO: $st[1]
+ECHO: $st[2]
+if ($projects && count($projects) > 0):
+                    foreach ($projects as $idx => $project):
+                        $is_extra = $idx >= 6;
+ECHO: $is_extra ? 'pf-extra-hidden pf-extra-item' : ''
+if ($project->gambar):
+ECHO: base_url('uploads/projects/' . $project->gambar)
+ECHO: htmlspecialchars($project->judul)
+ECHO: base_url('home/project_detail/' . $project->id)
+if ($project->link_demo):
+ECHO: $project->link_demo
+ECHO: isset($project->kategori) ? htmlspecialchars($project->kategori) : 'Website'
+ECHO: htmlspecialchars($project->judul)
+ECHO: htmlspecialchars($project->teknologi ?? 'PHP · MySQL · Bootstrap')
+endforeach;
+                else:
+                    $ph = [['E-Commerce Fashion Store', 'E-Commerce', 'Laravel · Vue.js'], ['Company Profile Manufaktur', 'Company Profile', 'HTML · PHP'], ['Sistem Kasir & Inventory', 'Sistem Web', 'CodeIgniter'], ['Landing Page Properti', 'Landing Page', 'HTML · JS'], ['Portal Berita Online', 'CMS', 'WordPress'], ['Booking Salon Online', 'Aplikasi Web', 'PHP · MySQL']];
+                    foreach ($ph as $p):
+ECHO: $p[1]
+ECHO: $p[0]
+ECHO: $p[2]
+if (!empty($projects) && count($projects) > 6):
+if (!empty($pricing)):
+                    $pd = [0, 100, 200];
+                    $pi = 0;
+                    foreach ($pricing as $pkg):
+ECHO: $pd[$pi % 3]
+ECHO: $pkg->is_featured ? 'feat' : ''
+if ($pkg->badge):
+ECHO: htmlspecialchars($pkg->badge)
+ECHO: htmlspecialchars($pkg->nama_paket)
+ECHO: htmlspecialchars($pkg->deskripsi)
+ECHO: htmlspecialchars($pkg->harga)
+ECHO: htmlspecialchars($pkg->harga_note)
+if (!empty($pkg->fitur_array)):
+foreach ($pkg->fitur_array as $f):
+ECHO: !$f['included'] ? 'off' : ''
+ECHO: $f['included'] ? 'check-circle' : 'times-circle'
+ECHO: htmlspecialchars($f['text'])
+ECHO: $pkg->is_featured ? '🚀 Pilih Paket Ini' : 'Pilih Paket Ini'
+$pi++;
+                    endforeach;
+                else:
+ECHO: htmlspecialchars($profile->about_title_1 ?? 'Tim Developer')
+ECHO: htmlspecialchars($profile->about_title_2 ?? 'Berpengalaman & Terpercaya')
+ECHO: htmlspecialchars($profile->deskripsi ?? 'Tim pengembang website profesional berfokus pada kualitas, ketepatan waktu, dan kepuasan klien.')
+if (!empty($team_members)):
+                foreach ($team_members as $idx => $tm):
+                    $even = ($idx % 2 == 0);
+ECHO: $even ? '' : 'order-lg-2'
+if ($tm->foto):
+ECHO: base_url('uploads/team/' . $tm->foto)
+ECHO: htmlspecialchars($tm->nama)
+if ($tm->tahun_mulai):
+ECHO: date('Y') - $tm->tahun_mulai
+if ($tm->total_project):
+ECHO: $tm->total_project
+ECHO: $even ? '' : 'order-lg-1'
+ECHO: htmlspecialchars($tm->role)
+ECHO: htmlspecialchars($tm->nama)
+if ($tm->deskripsi):
+ECHO: nl2br(htmlspecialchars($tm->deskripsi))
+if ($tm->statement):
+ECHO: htmlspecialchars($tm->statement)
+if (!empty($tm->skills_array)):
+foreach ($tm->skills_array as $sk):
+ECHO: htmlspecialchars($sk)
+if ($idx < count($team_members) - 1):
+if (isset($profile) && $profile->foto):
+ECHO: base_url('uploads/profile/' . $profile->foto)
+ECHO: htmlspecialchars($profile->stat_project ?? '50+')
+ECHO: htmlspecialchars($profile->about_title_1 ?? 'Tim Developer')
+ECHO: htmlspecialchars($profile->about_title_2 ?? 'Berpengalaman & Terpercaya')
+ECHO: nl2br(htmlspecialchars($profile->deskripsi ?? 'Kami adalah tim pengembang website profesional berfokus pada kualitas dan kepuasan klien.'))
+if (isset($skills) && $skills):
+foreach ($skills as $skill):
+ECHO: htmlspecialchars($skill->nama_skill)
+if (isset($profile) && $profile->cv_file):
+ECHO: base_url('home/download_cv')
+if (isset($profile) && $profile->cv_file && !empty($team_members)):
+ECHO: base_url('home/download_cv')
+ECHO: htmlspecialchars($profile->why_title ?? 'Kenapa Memilih Kami?')
+$why = [[$profile->why_1_icon ?? 'fas fa-medal', $profile->why_1_judul ?? 'Kualitas Tanpa Kompromi', $profile->why_1_desc ?? 'Setiap baris kode ditulis dengan standar tinggi untuk performa dan keamanan optimal.'], [$profile->why_2_icon ?? 'fas fa-clock', $profile->why_2_judul ?? 'Tepat Waktu, Selalu', $profile->why_2_desc ?? 'Deadline adalah komitmen kami. Setiap project diselesaikan sesuai timeline yang disepakati.'], [$profile->why_3_icon ?? 'fas fa-headset', $profile->why_3_judul ?? 'Support Responsif', $profile->why_3_desc ?? 'Tim kami siap membantu via WhatsApp & email dengan respon cepat di jam kerja.'], [$profile->why_4_icon ?? 'fas fa-shield-alt', $profile->why_4_judul ?? 'Harga Transparan', $profile->why_4_desc ?? 'Tidak ada biaya tersembunyi. Semua biaya sudah tercantum jelas di proposal.']];
+foreach ($why as $i => $w):
+ECHO: $i * 80
+ECHO: htmlspecialchars($w[0])
+ECHO: htmlspecialchars($w[1])
+ECHO: htmlspecialchars($w[2])
+if (!empty($dev_quotes)):
+foreach ($dev_quotes as $qi => $dq):
+ECHO: ($qi % 3) * 80
+ECHO: htmlspecialchars($dq->quote)
+if ($dq->member_foto):
+ECHO: base_url('uploads/team/' . $dq->member_foto)
+ECHO: strtoupper(substr($dq->member_nama ?? 'T', 0, 1))
+ECHO: htmlspecialchars($dq->member_nama ?? '-')
+ECHO: htmlspecialchars($dq->member_role ?? '')
+if (!empty($testimonials)):
+                    $td = [0, 100, 200];
+                    $ti = 0;
+                    foreach ($testimonials as $t):
+ECHO: $td[$ti % 3]
+for ($r = 0; $r < $t->rating; $r++) echo '★';
+                                                        for ($r = $t->rating; $r < 5; $r++) echo '☆';
+ECHO: htmlspecialchars($t->isi)
+if ($t->foto):
+ECHO: base_url('uploads/testimonials/' . $t->foto)
+ECHO: strtoupper(substr($t->nama, 0, 2))
+ECHO: htmlspecialchars($t->nama)
+ECHO: htmlspecialchars($t->jabatan)
+ECHO: $t->perusahaan ? ', ' . htmlspecialchars($t->perusahaan) : ''
+$ti++;
+                    endforeach;
+                else:
+ECHO: htmlspecialchars($profile->cta_title ?? 'Wujudkan Website Impian Bisnis Anda Hari Ini')
+ECHO: htmlspecialchars($profile->cta_desc ?? 'Konsultasi pertama GRATIS. Ceritakan kebutuhan Anda dan kami siapkan solusi terbaik.')
+ECHO: isset($profile) && $profile->telepon ? preg_replace('/[^0-9]/', '', $profile->telepon) : '6281234567890'
+if (isset($profile) && $profile->email):
+ECHO: htmlspecialchars(str_replace('@', ' [at] ', (string)$profile->email))
+if (isset($profile) && $profile->telepon):
+ECHO: $profile->telepon
+if (isset($profile) && $profile->alamat):
+ECHO: $profile->alamat
+if (isset($social_links) && $social_links):
+foreach ($social_links as $s):
+ECHO: $s->url
+ECHO: htmlspecialchars($s->platform ?: 'Social Link')
+ECHO: htmlspecialchars($s->platform ?: 'Social Link')
+ECHO: $s->icon
+if ($this->session->flashdata('contact_success')):
+ECHO: $this->session->flashdata('contact_success')
+if ($this->session->flashdata('contact_error')):
+ECHO: $this->session->flashdata('contact_error')
+$this->load->model('Rate_limit_model');
+                    $remaining = $this->Rate_limit_model->get_remaining_attempts($this->input->ip_address());
+                    if ($remaining < 3 && $remaining > 0):
+ECHO: $remaining
+ECHO: base_url('home/send_message')
+if (!empty($seo_keyword_targets)):
+ECHO: html_escape(implode(', ', $seo_keyword_targets))
+$fl = max(52, min((int)($profile->logo_lebar ?? 56), 72));
+                $fr = $profile->logo_radius ?? 9;
+                $lt = !isset($profile->logo_tampil_teks) || $profile->logo_tampil_teks;
+if (!empty($profile->logo)):
+ECHO: base_url('uploads/logo/' . $profile->logo)
+ECHO: $fl
+ECHO: $fl
+ECHO: $fl
+ECHO: $fl
+ECHO: $fr
+ECHO: round($fl * .45)
+ECHO: htmlspecialchars($profile->logo_inisial ?? 'W')
+if ($lt):
+ECHO: htmlspecialchars($profile->nama_bisnis_1 ?? ($profile->nama_bisnis ?? 'WebCraft'))
+ECHO: htmlspecialchars($profile->nama_bisnis_2 ?? 'Studio')
+ECHO: htmlspecialchars($profile->tagline ?? 'Jasa pembuatan website profesional untuk bisnis Anda.')
+if (isset($social_links) && $social_links):
+foreach ($social_links as $s):
+ECHO: $s->url
+ECHO: htmlspecialchars($s->platform ?: 'Social Link')
+ECHO: htmlspecialchars($s->platform ?: 'Social Link')
+ECHO: $s->icon
+if (!empty($services)): foreach (array_slice($services, 0, 5) as $fs):
+ECHO: htmlspecialchars($fs->nama)
+if (isset($profile) && $profile->email):
+ECHO: htmlspecialchars(str_replace('@', ' [at] ', (string)$profile->email))
+if (isset($profile) && $profile->telepon):
+ECHO: preg_replace('/[^0-9]/', '', $profile->telepon)
+ECHO: $profile->telepon
+if (isset($profile) && $profile->alamat):
+ECHO: $profile->alamat
+ECHO: date('Y')
+ECHO: htmlspecialchars($profile->nama_bisnis ?? $profile->nama_lengkap ?? 'WebCraft Studio')

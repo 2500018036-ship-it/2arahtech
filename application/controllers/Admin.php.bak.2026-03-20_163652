@@ -1,0 +1,1662 @@
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+
+class Admin extends CI_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        // ── Model lama (tetap dipertahankan) ──
+        $this->load->model('Profile_model');
+        $this->load->model('Project_model');
+        $this->load->model('Skill_model');
+        $this->load->model('Certificate_model');
+        $this->load->model('Social_model');
+        $this->load->model('Message_model');
+        $this->load->model('Rate_limit_model');
+        $this->load->model('Project_detail_model');
+        // ── Model baru ──
+        $this->load->model('Service_model');
+        $this->load->model('Pricing_model');
+        $this->load->model('Testimonial_model');
+        $this->load->model('Team_member_model');
+        $this->load->model('Dev_quote_model');
+        $this->load->model('Tech_stack_model');
+
+        $this->load->library('upload');
+        $this->load->helper(['form', 'url', 'file']);
+
+        $this->set_no_cache_headers();
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // HELPER PRIVAT (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    private function set_no_cache_headers()
+    {
+        $this->output->set_header('Cache-Control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0, max-age=0');
+        $this->output->set_header('Pragma: no-cache');
+        $this->output->set_header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
+        $this->output->set_header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
+    }
+
+    private function create_upload_path($path)
+    {
+        if (!is_dir($path)) {
+            mkdir($path, 0755, true);
+        }
+    }
+
+    private function check_login()
+    {
+        if (!$this->session->userdata('admin_logged_in')) {
+            $this->session->sess_destroy();
+            redirect('admin/login');
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // AUTH (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    public function index()
+    {
+        if ($this->session->userdata('admin_logged_in')) {
+            redirect('admin/dashboard');
+        } else {
+            redirect('admin/login');
+        }
+    }
+
+    public function login()
+    {
+        if ($this->session->userdata('admin_logged_in')) {
+            redirect('admin/dashboard');
+            return;
+        }
+
+        if ($this->input->post()) {
+            $username = $this->input->post('username', true);
+            $password = $this->input->post('password', true);
+
+            $this->db->where('username', $username);
+            $admin = $this->db->get('admin')->row();
+
+            if ($admin && password_verify($password, $admin->password)) {
+                $this->session->sess_regenerate(TRUE);
+                $this->session->set_userdata([
+                    'admin_logged_in' => TRUE,
+                    'admin_id'        => $admin->id,
+                    'admin_username'  => $admin->username,
+                    'login_time'      => time()
+                ]);
+                redirect('admin/dashboard');
+                return;
+            } else {
+                $this->session->set_flashdata('error', 'Username atau password salah!');
+                redirect('admin/login');
+                return;
+            }
+        }
+
+        $this->load->view('login');
+    }
+
+    public function logout()
+    {
+        $this->session->unset_userdata('admin_logged_in');
+        $this->session->unset_userdata('admin_id');
+        $this->session->unset_userdata('admin_username');
+        $this->session->unset_userdata('login_time');
+        $this->session->sess_destroy();
+        $this->set_no_cache_headers();
+        redirect('admin/login');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // DASHBOARD (diperbarui: tambah stat baru)
+    // ═══════════════════════════════════════════════════════════
+    public function dashboard()
+    {
+        $this->check_login();
+
+        $data['page_title']          = 'Dashboard';
+        $data['active_menu']         = 'dashboard';
+        $data['total_projects']      = $this->Project_model->count_all();
+        $data['total_skills']        = $this->Skill_model->count_all();
+        $data['total_certificates']  = $this->Certificate_model->count_all();
+        $data['total_messages']      = $this->Message_model->count_all();
+        $data['unread_messages']     = $this->Message_model->count_unread();
+        $data['total_services']      = $this->Service_model->count_all();
+        $data['total_pricing']       = $this->Pricing_model->count_all();
+        $data['total_testimonials']  = $this->Testimonial_model->count_all();
+        $data['total_team']          = $this->Team_member_model->count_all();
+        $data['total_social']        = $this->db->count_all('social_links');
+
+        // Recent messages (latest 5) — pakai id karena kolom created_at mungkin belum ada
+        $this->db->order_by('id', 'DESC')->limit(5);
+        $data['recent_messages'] = $this->db->get('messages')->result();
+
+        $this->load->view('admin/dashboard', $data);
+    }
+
+    public function profile()
+    {
+        $this->check_login();
+
+        // Delete logo
+        if ($this->input->get('delete_logo') == '1') {
+            $p = $this->Profile_model->get_profile();
+            if ($p && $p->logo) {
+                $f = './uploads/logo/' . $p->logo;
+                if (file_exists($f)) unlink($f);
+                $this->Profile_model->update($p->id, ['logo' => null]);
+                $this->session->set_flashdata('success', 'Logo berhasil dihapus.');
+            }
+            redirect('admin/profile');
+            return;
+        }
+
+        if ($this->input->get('delete_cv') == '1') {
+            $this->_delete_cv();
+            return;
+        }
+
+        if ($this->input->post()) {
+            $data_profile = array(
+                // Identitas
+                'nama_lengkap'       => $this->input->post('nama_lengkap',       true),
+                'nama_bisnis'        => trim($this->input->post('nama_bisnis_1', true) . ' ' . $this->input->post('nama_bisnis_2', true)),
+                'nama_bisnis_1'      => $this->input->post('nama_bisnis_1',      true),
+                'nama_bisnis_2'      => $this->input->post('nama_bisnis_2',      true),
+                'logo_inisial'       => $this->input->post('logo_inisial',       true),
+                'logo_lebar'         => (int)$this->input->post('logo_lebar',         true) ?: 36,
+                'logo_radius'        => (int)$this->input->post('logo_radius',        true),
+                'logo_tampil_teks'   => $this->input->post('logo_tampil_teks') ? 1 : 0,
+                'trust_tampil'       => $this->input->post('trust_tampil') ? 1 : 0,
+                'logo_tampil_teks'   => $this->input->post('logo_tampil_teks') ? 1 : 0,
+                'logo_lebar'         => (int)$this->input->post('logo_lebar') ?: 36,
+                'logo_radius'        => (int)$this->input->post('logo_radius'),
+                'tagline'            => $this->input->post('tagline',            true),
+                'deskripsi'          => $this->input->post('deskripsi',          true),
+                'email'              => $this->input->post('email',              true),
+                'telepon'            => $this->input->post('telepon',            true),
+                'alamat'             => $this->input->post('alamat',             true),
+                'website'            => $this->input->post('website',            true),
+                'tahun_berdiri'      => $this->input->post('tahun_berdiri',      true),
+                'total_project'      => $this->input->post('total_project',      true),
+                // Hero
+                'hero_badge'         => $this->input->post('hero_badge',         true),
+                'hero_title_1'       => $this->input->post('hero_title_1',       true),
+                'hero_title_2'       => $this->input->post('hero_title_2',       true),
+                'hero_desc'          => $this->input->post('hero_desc',          true),
+                'hero_btn_primary'   => $this->input->post('hero_btn_primary',   true),
+                'hero_btn_secondary' => $this->input->post('hero_btn_secondary', true),
+                'hero_trust_text'    => $this->input->post('hero_trust_text',    true),
+                // Stats
+                'stat_project'       => $this->input->post('stat_project',       true),
+                'stat_project_lbl'   => $this->input->post('stat_project_lbl',   true),
+                'stat_klien'         => $this->input->post('stat_klien',         true),
+                'stat_klien_lbl'     => $this->input->post('stat_klien_lbl',     true),
+                'stat_pengalaman'    => $this->input->post('stat_pengalaman',    true),
+                'stat_pengalaman_lbl' => $this->input->post('stat_pengalaman_lbl', true),
+                'stat_respon'        => $this->input->post('stat_respon',        true),
+                'stat_respon_lbl'    => $this->input->post('stat_respon_lbl',    true),
+                // About & CTA
+                'about_title_1'      => $this->input->post('about_title_1',      true),
+                'about_title_2'      => $this->input->post('about_title_2',      true),
+                'cta_title'          => $this->input->post('cta_title',          true),
+                'cta_desc'           => $this->input->post('cta_desc',           true),
+                // Why Choose Us
+                'why_title'   => $this->input->post('why_title',   true),
+                'why_1_icon'  => $this->input->post('why_1_icon',  true),
+                'why_1_judul' => $this->input->post('why_1_judul', true),
+                'why_1_desc'  => $this->input->post('why_1_desc',  true),
+                'why_2_icon'  => $this->input->post('why_2_icon',  true),
+                'why_2_judul' => $this->input->post('why_2_judul', true),
+                'why_2_desc'  => $this->input->post('why_2_desc',  true),
+                'why_3_icon'  => $this->input->post('why_3_icon',  true),
+                'why_3_judul' => $this->input->post('why_3_judul', true),
+                'why_3_desc'  => $this->input->post('why_3_desc',  true),
+                'why_4_icon'  => $this->input->post('why_4_icon',  true),
+                'why_4_judul' => $this->input->post('why_4_judul', true),
+                'why_4_desc'  => $this->input->post('why_4_desc',  true),
+            );
+
+            if (!empty($_FILES['foto']['name'])) {
+                $upload_path = './uploads/profile/';
+                $this->create_upload_path($upload_path);
+
+                $config['upload_path']   = $upload_path;
+                $config['allowed_types'] = 'jpg|jpeg|png';
+                $config['max_size']      = 2048;
+                $config['file_name']     = 'profile_' . time();
+
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload('foto')) {
+                    $upload_data = $this->upload->data();
+                    $data_profile['foto'] = $upload_data['file_name'];
+
+                    $old_profile = $this->Profile_model->get_profile();
+                    if ($old_profile && $old_profile->foto) {
+                        $old_file = './uploads/profile/' . $old_profile->foto;
+                        if (file_exists($old_file)) unlink($old_file);
+                    }
+                } else {
+                    $error = $this->upload->display_errors('', '');
+                    $this->session->set_flashdata('error', 'Upload foto gagal: ' . $error);
+                    redirect('admin/profile');
+                    return;
+                }
+            }
+
+
+            // Upload logo
+            if (!empty($_FILES['logo']['name'])) {
+                $upload_path = './uploads/logo/';
+                $this->create_upload_path($upload_path);
+
+                $config['upload_path']   = $upload_path;
+                $config['allowed_types'] = 'jpg|jpeg|png|gif|svg|webp';
+                $config['max_size']      = 1024;
+                $config['file_name']     = 'logo_' . time();
+
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload('logo')) {
+                    $upload_data = $this->upload->data();
+                    $data_profile['logo'] = $upload_data['file_name'];
+
+                    $old_profile2 = $this->Profile_model->get_profile();
+                    if ($old_profile2 && $old_profile2->logo) {
+                        $old_logo = './uploads/logo/' . $old_profile2->logo;
+                        if (file_exists($old_logo)) unlink($old_logo);
+                    }
+                }
+            }
+            if (!empty($_FILES['cv_file']['name'])) {
+                $upload_path = './uploads/cv/';
+                $this->create_upload_path($upload_path);
+
+                $config['upload_path']   = $upload_path;
+                $config['allowed_types'] = 'pdf|doc|docx';
+                $config['max_size']      = 5120;
+                $config['file_name']     = 'cv_' . time();
+
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload('cv_file')) {
+                    $upload_data = $this->upload->data();
+                    $data_profile['cv_file'] = $upload_data['file_name'];
+
+                    $old_profile = $this->Profile_model->get_profile();
+                    if ($old_profile && $old_profile->cv_file) {
+                        $old_file = './uploads/cv/' . $old_profile->cv_file;
+                        if (file_exists($old_file)) unlink($old_file);
+                    }
+                } else {
+                    $error = $this->upload->display_errors('', '');
+                    $this->session->set_flashdata('error', 'Upload CV gagal: ' . $error);
+                    redirect('admin/profile');
+                    return;
+                }
+            }
+
+            if ($this->Profile_model->update(1, $data_profile)) {
+                $this->session->set_flashdata('success', 'Profil bisnis berhasil diupdate!');
+            } else {
+                $this->session->set_flashdata('error', 'Gagal update profil.');
+            }
+            redirect('admin/profile');
+        }
+
+        $data['page_title']      = 'Profil Bisnis';
+        $data['active_menu']     = 'profile';
+        $data['profile']         = $this->Profile_model->get_profile();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+        $data['tech_stacks']     = $this->Tech_stack_model->get_all();
+
+        $this->load->view('admin/profile', $data);
+    }
+
+    private function _delete_cv()
+    {
+        $profile = $this->Profile_model->get_profile();
+
+        if ($profile && $profile->cv_file) {
+            $file_path = './uploads/cv/' . $profile->cv_file;
+            if (file_exists($file_path)) {
+                unlink($file_path);
+            }
+
+            $data = array('cv_file' => null);
+            if ($this->Profile_model->update(1, $data)) {
+                $this->session->set_flashdata('success', 'CV berhasil dihapus!');
+            } else {
+                $this->session->set_flashdata('error', 'Gagal menghapus CV.');
+            }
+        } else {
+            $this->session->set_flashdata('error', 'CV tidak ditemukan.');
+        }
+
+        redirect('admin/profile');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // PROJECTS (identik dengan aslinya — struktur uri->segment dipertahankan)
+    // ═══════════════════════════════════════════════════════════
+    public function projects()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_project();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_project();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_project($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Manage Portfolio';
+        $data['active_menu']     = 'projects';
+        $data['projects']        = $this->Project_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/projects', $data);
+    }
+
+    private function _add_project()
+    {
+        $data = array(
+            'judul'       => $this->input->post('judul',       true),
+            'client_name' => $this->input->post('client_name', true),
+            'deskripsi'   => $this->input->post('deskripsi',   true),
+            'kategori'    => $this->input->post('kategori',    true),
+            'teknologi'   => $this->input->post('teknologi',   true),
+            'link_demo'   => $this->input->post('link_demo',   true),
+            'link_github' => $this->input->post('link_github', true),
+            'featured'    => $this->input->post('featured') ? 1 : 0,
+            'status'      => $this->input->post('status', true) ?: 'published',
+            'urutan'      => (int)$this->input->post('urutan'),
+        );
+
+        if (!empty($_FILES['gambar']['name'])) {
+            $upload_path = './uploads/projects/';
+            $this->create_upload_path($upload_path);
+
+            $config['upload_path']   = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|gif';
+            $config['max_size']      = 2048;
+            $config['file_name']     = 'project_' . time() . '_' . uniqid();
+            $config['encrypt_name']  = FALSE;
+
+            $this->upload->initialize($config);
+
+            if ($this->upload->do_upload('gambar')) {
+                $upload_data    = $this->upload->data();
+                $data['gambar'] = $upload_data['file_name'];
+            } else {
+                $error = $this->upload->display_errors('', '');
+                $this->session->set_flashdata('error', 'Upload gagal: ' . $error);
+                redirect('admin/projects');
+                return;
+            }
+        }
+
+        if ($this->Project_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Portfolio berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah portfolio.');
+        }
+        redirect('admin/projects');
+    }
+
+    private function _edit_project()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'judul'       => $this->input->post('judul',       true),
+            'client_name' => $this->input->post('client_name', true),
+            'deskripsi'   => $this->input->post('deskripsi',   true),
+            'kategori'    => $this->input->post('kategori',    true),
+            'teknologi'   => $this->input->post('teknologi',   true),
+            'link_demo'   => $this->input->post('link_demo',   true),
+            'link_github' => $this->input->post('link_github', true),
+            'featured'    => $this->input->post('featured') ? 1 : 0,
+            'status'      => $this->input->post('status', true) ?: 'published',
+            'urutan'      => (int)$this->input->post('urutan'),
+        );
+
+        if (!empty($_FILES['gambar']['name'])) {
+            $upload_path = './uploads/projects/';
+            $this->create_upload_path($upload_path);
+
+            $config['upload_path']   = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|gif';
+            $config['max_size']      = 2048;
+            $config['file_name']     = 'project_' . time() . '_' . uniqid();
+            $config['encrypt_name']  = FALSE;
+
+            $this->upload->initialize($config);
+
+            if ($this->upload->do_upload('gambar')) {
+                $upload_data    = $this->upload->data();
+                $data['gambar'] = $upload_data['file_name'];
+
+                $old_project = $this->Project_model->get_by_id($id);
+                if ($old_project && $old_project->gambar) {
+                    $old_file = './uploads/projects/' . $old_project->gambar;
+                    if (file_exists($old_file)) unlink($old_file);
+                }
+            } else {
+                $error = $this->upload->display_errors('', '');
+                $this->session->set_flashdata('error', 'Upload gagal: ' . $error);
+                redirect('admin/projects');
+                return;
+            }
+        }
+
+        if ($this->Project_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Portfolio berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update portfolio.');
+        }
+        redirect('admin/projects');
+    }
+
+    private function _delete_project($id)
+    {
+        $project = $this->Project_model->get_by_id($id);
+        if ($project && $project->gambar && file_exists('./uploads/projects/' . $project->gambar)) {
+            unlink('./uploads/projects/' . $project->gambar);
+        }
+
+        if ($this->Project_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Portfolio berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus portfolio.');
+        }
+        redirect('admin/projects');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SKILLS (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    public function skills()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_skill();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_skill();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_skill($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Manage Skills';
+        $data['active_menu']     = 'skills';
+        $data['skills']          = $this->Skill_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/skills', $data);
+    }
+
+    private function _add_skill()
+    {
+        $data = array(
+            'nama_skill' => $this->input->post('nama_skill', true),
+            'kategori'   => $this->input->post('kategori',   true),
+            'persen'     => $this->input->post('persen',     true)
+        );
+        if ($this->Skill_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Skill berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah skill.');
+        }
+        redirect('admin/skills');
+    }
+
+    private function _edit_skill()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'nama_skill' => $this->input->post('nama_skill', true),
+            'kategori'   => $this->input->post('kategori',   true),
+            'persen'     => $this->input->post('persen',     true)
+        );
+        if ($this->Skill_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Skill berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update skill.');
+        }
+        redirect('admin/skills');
+    }
+
+    private function _delete_skill($id)
+    {
+        if ($this->Skill_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Skill berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus skill.');
+        }
+        redirect('admin/skills');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // CERTIFICATES (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    public function certificates()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_certificate();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_certificate();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_certificate($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Manage Certificates';
+        $data['active_menu']     = 'certificates';
+        $data['certificates']    = $this->Certificate_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/certificates', $data);
+    }
+
+    private function _add_certificate()
+    {
+        $data = array(
+            'judul'     => $this->input->post('judul',     true),
+            'deskripsi' => $this->input->post('deskripsi', true),
+            'tanggal'   => $this->input->post('tanggal',   true)
+        );
+
+        if (!empty($_FILES['gambar']['name'])) {
+            $upload_path = './uploads/certificates/';
+            $this->create_upload_path($upload_path);
+
+            $config['upload_path']   = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|pdf';
+            $config['max_size']      = 2048;
+            $config['file_name']     = 'certificate_' . time() . '_' . uniqid();
+            $config['encrypt_name']  = FALSE;
+
+            $this->upload->initialize($config);
+
+            if ($this->upload->do_upload('gambar')) {
+                $upload_data    = $this->upload->data();
+                $data['gambar'] = $upload_data['file_name'];
+            } else {
+                $error = $this->upload->display_errors('', '');
+                $this->session->set_flashdata('error', 'Upload gagal: ' . $error);
+                redirect('admin/certificates');
+                return;
+            }
+        }
+
+        if ($this->Certificate_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Sertifikat berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah sertifikat.');
+        }
+        redirect('admin/certificates');
+    }
+
+    private function _edit_certificate()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'judul'     => $this->input->post('judul',     true),
+            'deskripsi' => $this->input->post('deskripsi', true),
+            'tanggal'   => $this->input->post('tanggal',   true)
+        );
+
+        if (!empty($_FILES['gambar']['name'])) {
+            $upload_path = './uploads/certificates/';
+            $this->create_upload_path($upload_path);
+
+            $config['upload_path']   = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|pdf';
+            $config['max_size']      = 2048;
+            $config['file_name']     = 'certificate_' . time() . '_' . uniqid();
+            $config['encrypt_name']  = FALSE;
+
+            $this->upload->initialize($config);
+
+            if ($this->upload->do_upload('gambar')) {
+                $upload_data    = $this->upload->data();
+                $data['gambar'] = $upload_data['file_name'];
+
+                $old_cert = $this->Certificate_model->get_by_id($id);
+                if ($old_cert && $old_cert->gambar) {
+                    $old_file = './uploads/certificates/' . $old_cert->gambar;
+                    if (file_exists($old_file)) unlink($old_file);
+                }
+            } else {
+                $error = $this->upload->display_errors('', '');
+                $this->session->set_flashdata('error', 'Upload gagal: ' . $error);
+                redirect('admin/certificates');
+                return;
+            }
+        }
+
+        if ($this->Certificate_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Sertifikat berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update sertifikat.');
+        }
+        redirect('admin/certificates');
+    }
+
+    private function _delete_certificate($id)
+    {
+        $cert = $this->Certificate_model->get_by_id($id);
+        if ($cert && $cert->gambar) {
+            $file_path = './uploads/certificates/' . $cert->gambar;
+            if (file_exists($file_path)) unlink($file_path);
+        }
+        if ($this->Certificate_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Sertifikat berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus sertifikat.');
+        }
+        redirect('admin/certificates');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SOCIAL LINKS (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    public function social_links()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_social();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_social();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_social($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Social Links';
+        $data['active_menu']     = 'social_links';
+        $data['social_links']    = $this->Social_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/social_links', $data);
+    }
+
+    private function _add_social()
+    {
+        $data = array(
+            'platform' => $this->input->post('platform', true),
+            'url'      => $this->input->post('url',      true),
+            'icon'     => $this->input->post('icon',     true)
+        );
+        if ($this->Social_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Social link berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah social link.');
+        }
+        redirect('admin/social_links');
+    }
+
+    private function _edit_social()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'platform' => $this->input->post('platform', true),
+            'url'      => $this->input->post('url',      true),
+            'icon'     => $this->input->post('icon',     true)
+        );
+        if ($this->Social_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Social link berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update social link.');
+        }
+        redirect('admin/social_links');
+    }
+
+    private function _delete_social($id)
+    {
+        if ($this->Social_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Social link berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus social link.');
+        }
+        redirect('admin/social_links');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // MESSAGES (identik dengan aslinya — termasuk uri->segment routing)
+    // ═══════════════════════════════════════════════════════════
+    public function messages()
+    {
+        $this->check_login();
+
+        $action = $this->uri->segment(3);
+        $id     = $this->uri->segment(4);
+
+        if ($action == 'detail' && $id) {
+            $this->Message_model->mark_as_read($id);
+
+            $data['page_title']      = 'Message Detail';
+            $data['active_menu']     = 'messages';
+            $data['message']         = $this->Message_model->get_by_id($id);
+            $data['unread_messages'] = $this->Message_model->count_unread();
+
+            if (!$data['message']) {
+                $this->session->set_flashdata('error', 'Pesan tidak ditemukan.');
+                redirect('admin/messages');
+                return;
+            }
+
+            $this->load->view('admin/messages_detail', $data);
+            return;
+        } elseif ($action == 'delete' && $id) {
+            $this->_delete_message($id);
+            return;
+        } elseif ($action == 'delete_all') {
+            $this->_delete_all_messages();
+            return;
+        }
+
+        $data['page_title']      = 'Pesan / Quote Masuk';
+        $data['active_menu']     = 'messages';
+        $data['messages']        = $this->Message_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/messages', $data);
+    }
+
+    private function _delete_all_messages()
+    {
+        if ($this->Message_model->delete_all()) {
+            $this->session->set_flashdata('success', 'Semua pesan berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus semua pesan.');
+        }
+        redirect('admin/messages');
+    }
+
+    private function _delete_message($id)
+    {
+        $message = $this->Message_model->get_by_id($id);
+        if ($message && $message->lampiran) {
+            $file_path = './uploads/messages/' . $message->lampiran;
+            if (file_exists($file_path)) unlink($file_path);
+        }
+        if ($this->Message_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Pesan berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus pesan.');
+        }
+        redirect('admin/messages');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // PROJECT DETAILS (identik dengan aslinya — termasuk uri->segment)
+    // ═══════════════════════════════════════════════════════════
+    public function project_details()
+    {
+        $this->check_login();
+
+        $project_id = $this->uri->segment(3);
+
+        if (!$project_id) {
+            redirect('admin/projects');
+            return;
+        }
+
+        $data['project'] = $this->Project_model->get_by_id($project_id);
+
+        if (!$data['project']) {
+            $this->session->set_flashdata('error', 'Project tidak ditemukan.');
+            redirect('admin/projects');
+            return;
+        }
+
+        if ($this->input->post('action')) {
+            $this->_save_project_detail($project_id);
+            return;
+        }
+
+        $data['page_title']      = 'Project Details';
+        $data['active_menu']     = 'projects';
+        $data['detail']          = $this->Project_detail_model->get_by_project_id($project_id);
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/project_details', $data);
+    }
+
+    private function _save_project_detail($project_id)
+    {
+        $data = array(
+            'project_id' => $project_id,
+            'content'    => $this->input->post('content',   false),
+            'fitur'      => $this->input->post('fitur',     false),
+            'tantangan'  => $this->input->post('tantangan', false),
+            'solusi'     => $this->input->post('solusi',    false),
+            'hasil'      => $this->input->post('hasil',     false)
+        );
+
+        $gambar_tambahan = array();
+
+        if (!empty($_FILES['gambar_tambahan']['name'][0])) {
+            $upload_path = './uploads/project_details/';
+            $this->create_upload_path($upload_path);
+
+            $files_count = count($_FILES['gambar_tambahan']['name']);
+            for ($i = 0; $i < $files_count; $i++) {
+                $_FILES['file']['name']     = $_FILES['gambar_tambahan']['name'][$i];
+                $_FILES['file']['type']     = $_FILES['gambar_tambahan']['type'][$i];
+                $_FILES['file']['tmp_name'] = $_FILES['gambar_tambahan']['tmp_name'][$i];
+                $_FILES['file']['error']    = $_FILES['gambar_tambahan']['error'][$i];
+                $_FILES['file']['size']     = $_FILES['gambar_tambahan']['size'][$i];
+
+                if ($_FILES['file']['error'] == 0) {
+                    $config['upload_path']   = $upload_path;
+                    $config['allowed_types'] = 'jpg|jpeg|png|gif';
+                    $config['max_size']      = 2048;
+                    $config['file_name']     = 'detail_' . time() . '_' . $i . '_' . uniqid();
+                    $config['encrypt_name']  = FALSE;
+
+                    $this->upload->initialize($config);
+
+                    if ($this->upload->do_upload('file')) {
+                        $upload_data       = $this->upload->data();
+                        $gambar_tambahan[] = $upload_data['file_name'];
+                    }
+                }
+            }
+        }
+
+        $old_detail = $this->Project_detail_model->get_by_project_id($project_id);
+        if ($old_detail && $old_detail->gambar_tambahan) {
+            $old_images      = json_decode($old_detail->gambar_tambahan, true);
+            if (is_array($old_images)) {
+                $gambar_tambahan = array_merge($old_images, $gambar_tambahan);
+            }
+        }
+
+        $data['gambar_tambahan'] = !empty($gambar_tambahan) ? json_encode($gambar_tambahan) : null;
+
+        if ($this->Project_detail_model->exists($project_id)) {
+            $result  = $this->Project_detail_model->update($project_id, $data);
+            $message = 'Project detail berhasil diupdate!';
+        } else {
+            $result  = $this->Project_detail_model->insert($data);
+            $message = 'Project detail berhasil ditambahkan!';
+        }
+
+        if ($result) {
+            $this->session->set_flashdata('success', $message);
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menyimpan project detail.');
+        }
+
+        redirect('admin/project_details/' . $project_id);
+    }
+
+    public function delete_detail_image()
+    {
+        $this->check_login();
+
+        $project_id = $this->input->post('project_id');
+        $image_name = $this->input->post('image_name');
+
+        $detail = $this->Project_detail_model->get_by_project_id($project_id);
+
+        if ($detail && $detail->gambar_tambahan) {
+            $images = json_decode($detail->gambar_tambahan, true);
+            if (($key = array_search($image_name, $images)) !== false) {
+                unset($images[$key]);
+                $file_path = './uploads/project_details/' . $image_name;
+                if (file_exists($file_path)) unlink($file_path);
+
+                $data = array('gambar_tambahan' => !empty($images) ? json_encode(array_values($images)) : null);
+                $this->Project_detail_model->update($project_id, $data);
+
+                echo json_encode(array('success' => true));
+            } else {
+                echo json_encode(array('success' => false, 'message' => 'Image not found'));
+            }
+        } else {
+            echo json_encode(array('success' => false, 'message' => 'Detail not found'));
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SERVICES — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function services()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_service();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_service();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_service($this->uri->segment(4));
+        }
+
+        $services = $this->Service_model->get_all();
+        foreach ($services as &$svc) {
+            $svc = $this->Service_model->decode_fitur($svc);
+        }
+
+        $data['page_title']      = 'Manage Services';
+        $data['active_menu']     = 'services';
+        $data['services']        = $services;
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/services', $data);
+    }
+
+    private function _add_service()
+    {
+        $fitur_raw   = $this->input->post('fitur', true);
+        $fitur_lines = array_filter(array_map('trim', explode("\n", $fitur_raw)));
+        $data = array(
+            'nama'      => $this->input->post('nama',      true),
+            'deskripsi' => $this->input->post('deskripsi', true),
+            'icon'      => $this->input->post('icon',      true),
+            'urutan'    => (int)$this->input->post('urutan'),
+            'is_active' => $this->input->post('is_active') ? 1 : 0,
+            'fitur'     => json_encode(array_values($fitur_lines)),
+        );
+        if ($this->Service_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Service berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah service.');
+        }
+        redirect('admin/services');
+    }
+
+    private function _edit_service()
+    {
+        $id          = $this->input->post('id');
+        $fitur_raw   = $this->input->post('fitur', true);
+        $fitur_lines = array_filter(array_map('trim', explode("\n", $fitur_raw)));
+        $data = array(
+            'nama'      => $this->input->post('nama',      true),
+            'deskripsi' => $this->input->post('deskripsi', true),
+            'icon'      => $this->input->post('icon',      true),
+            'urutan'    => (int)$this->input->post('urutan'),
+            'is_active' => $this->input->post('is_active') ? 1 : 0,
+            'fitur'     => json_encode(array_values($fitur_lines)),
+        );
+        if ($this->Service_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Service berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update service.');
+        }
+        redirect('admin/services');
+    }
+
+    private function _delete_service($id)
+    {
+        if ($this->Service_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Service berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus service.');
+        }
+        redirect('admin/services');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // PRICING — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function pricing()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_pricing();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_pricing();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_pricing($this->uri->segment(4));
+        }
+
+        $pricing = $this->Pricing_model->get_all();
+        foreach ($pricing as &$pkg) {
+            $pkg = $this->Pricing_model->decode_fitur($pkg);
+        }
+
+        $data['page_title']      = 'Manage Pricing';
+        $data['active_menu']     = 'pricing';
+        $data['pricing']         = $pricing;
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/pricing', $data);
+    }
+
+    private function _add_pricing()
+    {
+        $fitur_raw   = $this->input->post('fitur', true);
+        $fitur_lines = array_filter(array_map('trim', explode("\n", $fitur_raw)));
+        $fitur_array = array();
+        foreach ($fitur_lines as $line) {
+            $parts         = explode('|', $line);
+            $fitur_array[] = array(
+                'text'     => trim($parts[0]),
+                'included' => isset($parts[1]) ? (bool)(int)trim($parts[1]) : true,
+            );
+        }
+        $data = array(
+            'nama_paket'  => $this->input->post('nama_paket',  true),
+            'deskripsi'   => $this->input->post('deskripsi',   true),
+            'harga'       => $this->input->post('harga',       true),
+            'harga_note'  => $this->input->post('harga_note',  true) ?: 'mulai dari',
+            'badge'       => $this->input->post('badge',       true),
+            'is_featured' => $this->input->post('is_featured') ? 1 : 0,
+            'urutan'      => (int)$this->input->post('urutan'),
+            'is_active'   => $this->input->post('is_active') ? 1 : 0,
+            'fitur'       => json_encode($fitur_array),
+        );
+        if ($this->Pricing_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Paket harga berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah paket harga.');
+        }
+        redirect('admin/pricing');
+    }
+
+    private function _edit_pricing()
+    {
+        $id          = $this->input->post('id');
+        $fitur_raw   = $this->input->post('fitur', true);
+        $fitur_lines = array_filter(array_map('trim', explode("\n", $fitur_raw)));
+        $fitur_array = array();
+        foreach ($fitur_lines as $line) {
+            $parts         = explode('|', $line);
+            $fitur_array[] = array(
+                'text'     => trim($parts[0]),
+                'included' => isset($parts[1]) ? (bool)(int)trim($parts[1]) : true,
+            );
+        }
+        $data = array(
+            'nama_paket'  => $this->input->post('nama_paket',  true),
+            'deskripsi'   => $this->input->post('deskripsi',   true),
+            'harga'       => $this->input->post('harga',       true),
+            'harga_note'  => $this->input->post('harga_note',  true) ?: 'mulai dari',
+            'badge'       => $this->input->post('badge',       true),
+            'is_featured' => $this->input->post('is_featured') ? 1 : 0,
+            'urutan'      => (int)$this->input->post('urutan'),
+            'is_active'   => $this->input->post('is_active') ? 1 : 0,
+            'fitur'       => json_encode($fitur_array),
+        );
+        if ($this->Pricing_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Paket harga berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update paket harga.');
+        }
+        redirect('admin/pricing');
+    }
+
+    private function _delete_pricing($id)
+    {
+        if ($this->Pricing_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Paket harga berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus paket harga.');
+        }
+        redirect('admin/pricing');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // TESTIMONIALS — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function testimonials()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_testimonial();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_testimonial();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_testimonial($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Manage Testimoni';
+        $data['active_menu']     = 'testimonials';
+        $data['testimonials']    = $this->Testimonial_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/testimonials', $data);
+    }
+
+    private function _add_testimonial()
+    {
+        $data = array(
+            'nama'       => $this->input->post('nama',       true),
+            'jabatan'    => $this->input->post('jabatan',    true),
+            'perusahaan' => $this->input->post('perusahaan', true),
+            'isi'        => $this->input->post('isi',        true),
+            'rating'     => (int)$this->input->post('rating') ?: 5,
+            'urutan'     => (int)$this->input->post('urutan'),
+            'is_active'  => $this->input->post('is_active') ? 1 : 0,
+        );
+
+        if (!empty($_FILES['foto']['name'])) {
+            $path = './uploads/testimonials/';
+            $this->create_upload_path($path);
+            $cfg = array(
+                'upload_path'   => $path,
+                'allowed_types' => 'jpg|jpeg|png|gif',
+                'max_size'      => 1024,
+                'encrypt_name'  => TRUE,
+            );
+            $this->upload->initialize($cfg);
+            if ($this->upload->do_upload('foto')) {
+                $data['foto'] = $this->upload->data('file_name');
+            }
+        }
+
+        if ($this->Testimonial_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Testimoni berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah testimoni.');
+        }
+        redirect('admin/testimonials');
+    }
+
+    private function _edit_testimonial()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'nama'       => $this->input->post('nama',       true),
+            'jabatan'    => $this->input->post('jabatan',    true),
+            'perusahaan' => $this->input->post('perusahaan', true),
+            'isi'        => $this->input->post('isi',        true),
+            'rating'     => (int)$this->input->post('rating') ?: 5,
+            'urutan'     => (int)$this->input->post('urutan'),
+            'is_active'  => $this->input->post('is_active') ? 1 : 0,
+        );
+
+        if (!empty($_FILES['foto']['name'])) {
+            $path = './uploads/testimonials/';
+            $this->create_upload_path($path);
+            $cfg = array(
+                'upload_path'   => $path,
+                'allowed_types' => 'jpg|jpeg|png|gif',
+                'max_size'      => 1024,
+                'encrypt_name'  => TRUE,
+            );
+            $this->upload->initialize($cfg);
+            if ($this->upload->do_upload('foto')) {
+                // Hapus foto lama
+                $old = $this->Testimonial_model->get_by_id($id);
+                if ($old && $old->foto && file_exists('./uploads/testimonials/' . $old->foto)) {
+                    unlink('./uploads/testimonials/' . $old->foto);
+                }
+                $data['foto'] = $this->upload->data('file_name');
+            }
+        }
+
+        if ($this->Testimonial_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Testimoni berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update testimoni.');
+        }
+        redirect('admin/testimonials');
+    }
+
+    private function _delete_testimonial($id)
+    {
+        $t = $this->Testimonial_model->get_by_id($id);
+        if ($t && $t->foto && file_exists('./uploads/testimonials/' . $t->foto)) {
+            unlink('./uploads/testimonials/' . $t->foto);
+        }
+        if ($this->Testimonial_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Testimoni berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus testimoni.');
+        }
+        redirect('admin/testimonials');
+    }
+
+    public function messages_detail($id = null)
+    {
+        $this->check_login();
+
+        if (!$id) {
+            redirect('admin/messages');
+            return;
+        }
+
+        $this->Message_model->mark_as_read($id);
+
+        $data['page_title']      = 'Message Detail';
+        $data['active_menu']     = 'messages';
+        $data['message']         = $this->Message_model->get_by_id($id);
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        if (!$data['message']) {
+            $this->session->set_flashdata('error', 'Pesan tidak ditemukan.');
+            redirect('admin/messages');
+            return;
+        }
+
+        $this->load->view('admin/messages_detail', $data);
+    }
+
+    public function delete_message($id = null)
+    {
+        $this->check_login();
+        if (!$id) {
+            redirect('admin/messages');
+            return;
+        }
+
+        $message = $this->Message_model->get_by_id($id);
+        if ($message && $message->lampiran) {
+            $file_path = './uploads/messages/' . $message->lampiran;
+            if (file_exists($file_path)) unlink($file_path);
+        }
+        if ($this->Message_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Pesan berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus pesan.');
+        }
+        redirect('admin/messages');
+    }
+
+    public function delete_all_messages()
+    {
+        $this->check_login();
+        if ($this->Message_model->delete_all()) {
+            $this->session->set_flashdata('success', 'Semua pesan berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus semua pesan.');
+        }
+        redirect('admin/messages');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // RATE LIMIT MONITOR (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // TEAM MEMBERS — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function team()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_team();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_team();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_team($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Manage Tim';
+        $data['active_menu']     = 'team';
+        $data['members']         = $this->Team_member_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/team', $data);
+    }
+
+    private function _add_team()
+    {
+        // ── 1. Ambil data username & password dari form ──────────
+        $username         = trim($this->input->post('username'));
+        $email            = trim($this->input->post('email'));
+        $password         = $this->input->post('password');
+        $password_confirm = $this->input->post('password_confirm');
+
+        // ── 2. Validasi username ─────────────────────────────────
+        if (empty($username)) {
+            $this->session->set_flashdata('error', 'Username wajib diisi!');
+            redirect('admin/team');
+            return;
+        }
+
+        if (preg_match('/\s/', $username)) {
+            $this->session->set_flashdata('error', 'Username tidak boleh mengandung spasi!');
+            redirect('admin/team');
+            return;
+        }
+
+        // Cek duplikat di tabel admin
+        $cek = $this->db->where('username', $username)->count_all_results('admin');
+        if ($cek > 0) {
+            $this->session->set_flashdata('error', 'Username "' . htmlspecialchars($username) . '" sudah digunakan. Gunakan username lain.');
+            redirect('admin/team');
+            return;
+        }
+
+        // ── 3. Validasi password ─────────────────────────────────
+        if (strlen($password) < 6) {
+            $this->session->set_flashdata('error', 'Password minimal 6 karakter!');
+            redirect('admin/team');
+            return;
+        }
+
+        if ($password !== $password_confirm) {
+            $this->session->set_flashdata('error', 'Konfirmasi password tidak cocok!');
+            redirect('admin/team');
+            return;
+        }
+
+        // ── 4. Insert ke tabel admin (bcrypt hash) ───────────────
+        $admin_data = array(
+            'username' => $username,
+            'password' => password_hash($password, PASSWORD_BCRYPT),
+        );
+
+        $this->db->insert('admin', $admin_data);
+        $admin_id = $this->db->insert_id();
+
+        if (!$admin_id) {
+            $this->session->set_flashdata('error', 'Gagal membuat akun admin. Coba lagi.');
+            redirect('admin/team');
+            return;
+        }
+
+        // ── 5. Siapkan data anggota tim ──────────────────────────
+        $data = array(
+            'user_id'       => $admin_id,
+            'nama'          => $this->input->post('nama',         true),
+            'role'          => $this->input->post('role',         true),
+            'email'         => $email ?: null,
+            'deskripsi'     => $this->input->post('deskripsi',    true),
+            'statement'     => $this->input->post('statement',    true),
+            'tahun_mulai'   => $this->input->post('tahun_mulai') ?: null,
+            'total_project' => (int)$this->input->post('total_project'),
+            'skills_json'   => $this->input->post('skills_json', true) ?: '[]',
+            'urutan'        => (int)$this->input->post('urutan'),
+            'is_active'     => $this->input->post('is_active') ? 1 : 0,
+        );
+
+        // ── 6. Upload foto (opsional) ────────────────────────────
+        if (!empty($_FILES['foto']['name'])) {
+            $path = './uploads/team/';
+            $this->create_upload_path($path);
+            $cfg = array(
+                'upload_path'   => $path,
+                'allowed_types' => 'jpg|jpeg|png|gif|webp',
+                'max_size'      => 2048,
+                'encrypt_name'  => TRUE,
+            );
+            $this->upload->initialize($cfg);
+            if ($this->upload->do_upload('foto')) {
+                $data['foto'] = $this->upload->data('file_name');
+            } else {
+                // Rollback: hapus akun admin yang sudah dibuat
+                $this->db->delete('admin', array('id' => $admin_id));
+                $this->session->set_flashdata('error', 'Upload foto gagal: ' . $this->upload->display_errors('', ''));
+                redirect('admin/team');
+                return;
+            }
+        }
+
+        // ── 7. Insert anggota tim ────────────────────────────────
+        if ($this->Team_member_model->insert($data)) {
+            $this->session->set_flashdata(
+                'success',
+                'Anggota tim <strong>' . htmlspecialchars($data['nama']) . '</strong> berhasil ditambahkan! ' .
+                    'Akun admin dengan username <strong>' . htmlspecialchars($username) . '</strong> telah dibuat.'
+            );
+        } else {
+            // Rollback: hapus akun admin yang sudah dibuat
+            $this->db->delete('admin', array('id' => $admin_id));
+            $this->session->set_flashdata('error', 'Gagal menambah anggota tim.');
+        }
+
+        redirect('admin/team');
+    }
+
+    private function _edit_team()
+    {
+        $id     = $this->input->post('id');
+        $member = $this->Team_member_model->get_by_id($id);
+
+        // ── Update username di tabel admin ───────────────────────
+        if ($member && $member->user_id) {
+            $new_username = trim($this->input->post('username'));
+
+            if (empty($new_username)) {
+                $this->session->set_flashdata('error', 'Username wajib diisi!');
+                redirect('admin/team');
+                return;
+            }
+
+            if (preg_match('/\s/', $new_username)) {
+                $this->session->set_flashdata('error', 'Username tidak boleh mengandung spasi!');
+                redirect('admin/team');
+                return;
+            }
+
+            // Cek duplikat username di tabel admin, kecuali milik sendiri
+            $existing = $this->db->where('username', $new_username)
+                ->where('id !=', $member->user_id)
+                ->count_all_results('admin');
+            if ($existing > 0) {
+                $this->session->set_flashdata('error', 'Username "' . htmlspecialchars($new_username) . '" sudah digunakan. Gunakan username lain.');
+                redirect('admin/team');
+                return;
+            }
+
+            $this->db->where('id', $member->user_id)
+                ->update('admin', ['username' => $new_username]);
+        }
+
+        // ── Update data anggota tim ──────────────────────────────
+        $data = array(
+            'nama'          => $this->input->post('nama',          true),
+            'role'          => $this->input->post('role',          true),
+            'email'         => trim($this->input->post('email'))   ?: null,
+            'deskripsi'     => $this->input->post('deskripsi',     true),
+            'statement'     => $this->input->post('statement',     true),
+            'tahun_mulai'   => $this->input->post('tahun_mulai')  ?: null,
+            'total_project' => (int)$this->input->post('total_project'),
+            'skills_json'   => $this->input->post('skills_json',  true) ?: '[]',
+            'urutan'        => (int)$this->input->post('urutan'),
+            'is_active'     => $this->input->post('is_active') ? 1 : 0,
+        );
+
+        // ── Upload foto baru (opsional) ──────────────────────────
+        if (!empty($_FILES['foto']['name'])) {
+            $path = './uploads/team/';
+            $this->create_upload_path($path);
+            $cfg = array(
+                'upload_path'   => $path,
+                'allowed_types' => 'jpg|jpeg|png|gif|webp',
+                'max_size'      => 2048,
+                'encrypt_name'  => TRUE,
+            );
+            $this->upload->initialize($cfg);
+            if ($this->upload->do_upload('foto')) {
+                // Hapus foto lama
+                if ($member && $member->foto && file_exists('./uploads/team/' . $member->foto)) {
+                    unlink('./uploads/team/' . $member->foto);
+                }
+                $data['foto'] = $this->upload->data('file_name');
+            }
+        }
+
+        if ($this->Team_member_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Data anggota tim berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update data tim.');
+        }
+        redirect('admin/team');
+    }
+
+    private function _delete_team($id)
+    {
+        $member = $this->Team_member_model->get_by_id($id);
+
+        // Hapus foto jika ada
+        if ($member && $member->foto && file_exists('./uploads/team/' . $member->foto)) {
+            unlink('./uploads/team/' . $member->foto);
+        }
+
+        // Hapus data anggota tim
+        if ($this->Team_member_model->delete($id)) {
+            // Hapus akun admin terkait juga (jika ada)
+            if ($member && $member->user_id) {
+                $this->db->delete('admin', array('id' => $member->user_id));
+            }
+            $this->session->set_flashdata('success', 'Anggota tim berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus anggota tim.');
+        }
+        redirect('admin/team');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // DEV QUOTES — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function dev_quotes()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_quote();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_quote();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_quote($this->uri->segment(4));
+        }
+
+        $data['page_title']      = 'Developer Quotes';
+        $data['active_menu']     = 'dev_quotes';
+        $data['quotes']          = $this->Dev_quote_model->get_all();
+        $data['members']         = $this->Team_member_model->get_all();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/dev_quotes', $data);
+    }
+
+    private function _add_quote()
+    {
+        $data = array(
+            'team_member_id' => (int)$this->input->post('team_member_id'),
+            'quote'          => $this->input->post('quote', true),
+            'urutan'         => (int)$this->input->post('urutan'),
+            'is_active'      => $this->input->post('is_active') ? 1 : 0,
+        );
+        if ($this->Dev_quote_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Quote berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah quote.');
+        }
+        redirect('admin/dev_quotes');
+    }
+
+    private function _edit_quote()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'team_member_id' => (int)$this->input->post('team_member_id'),
+            'quote'          => $this->input->post('quote', true),
+            'urutan'         => (int)$this->input->post('urutan'),
+            'is_active'      => $this->input->post('is_active') ? 1 : 0,
+        );
+        if ($this->Dev_quote_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Quote berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update quote.');
+        }
+        redirect('admin/dev_quotes');
+    }
+
+    private function _delete_quote($id)
+    {
+        if ($this->Dev_quote_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Quote berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus quote.');
+        }
+        redirect('admin/dev_quotes');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // RATE LIMIT MONITOR (identik dengan aslinya)
+    // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // TECH STACK — METHOD BARU
+    // ═══════════════════════════════════════════════════════════
+    public function tech_stack()
+    {
+        $this->check_login();
+
+        if ($this->input->post('action') == 'add') {
+            $this->_add_tech();
+        } elseif ($this->input->post('action') == 'edit') {
+            $this->_edit_tech();
+        } elseif ($this->uri->segment(3) == 'delete') {
+            $this->_delete_tech($this->uri->segment(4));
+        } else {
+            // Jika akses langsung tanpa action, redirect ke profil
+            redirect('admin/profile');
+        }
+    }
+
+    private function _add_tech()
+    {
+        $data = array(
+            'nama'      => $this->input->post('nama',    true),
+            'icon'      => $this->input->post('icon',    true),
+            'warna'     => $this->input->post('warna',   true) ?: '#64748b',
+            'urutan'    => (int)$this->input->post('urutan'),
+            'is_active' => $this->input->post('is_active') ? 1 : 0,
+        );
+        if ($this->Tech_stack_model->insert($data)) {
+            $this->session->set_flashdata('success', 'Teknologi berhasil ditambahkan!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menambah teknologi.');
+        }
+        redirect('admin/profile');
+    }
+
+    private function _edit_tech()
+    {
+        $id   = $this->input->post('id');
+        $data = array(
+            'nama'      => $this->input->post('nama',    true),
+            'icon'      => $this->input->post('icon',    true),
+            'warna'     => $this->input->post('warna',   true) ?: '#64748b',
+            'urutan'    => (int)$this->input->post('urutan'),
+            'is_active' => $this->input->post('is_active') ? 1 : 0,
+        );
+        if ($this->Tech_stack_model->update($id, $data)) {
+            $this->session->set_flashdata('success', 'Teknologi berhasil diupdate!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal update teknologi.');
+        }
+        redirect('admin/profile');
+    }
+
+    private function _delete_tech($id)
+    {
+        if ($this->Tech_stack_model->delete($id)) {
+            $this->session->set_flashdata('success', 'Teknologi berhasil dihapus!');
+        } else {
+            $this->session->set_flashdata('error', 'Gagal menghapus teknologi.');
+        }
+        redirect('admin/profile');
+    }
+
+    public function rate_limit_monitor()
+    {
+        $this->check_login();
+
+        $data['page_title']      = 'Rate Limit Monitor';
+        $data['active_menu']     = 'rate_limit';
+        $data['blocked_ips']     = $this->Rate_limit_model->get_blocked_ips();
+        $data['unread_messages'] = $this->Message_model->count_unread();
+
+        $this->load->view('admin/rate_limit_monitor', $data);
+    }
+}
