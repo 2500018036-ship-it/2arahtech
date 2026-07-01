@@ -73,13 +73,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $active_group = 'default';
 $query_builder = TRUE;
 
+$env = function ($key, $default = '') {
+	$value = getenv($key);
+	return ($value === FALSE || $value === '') ? $default : $value;
+};
+
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'username' => 'root',
-	'password' => '',
-	'database' => 'portfolio_ci3',
-	'dbdriver' => 'mysqli',
+	'hostname' => $env('DB_HOST', 'localhost'),
+	'username' => $env('DB_USERNAME', 'root'),
+	'password' => $env('DB_PASSWORD', ''),
+	'database' => $env('DB_DATABASE', 'portfolio_ci3'),
+	'dbdriver' => $env('DB_DRIVER', 'mysqli'),
+	'port' => (int) $env('DB_PORT', 3306),
 	'dbprefix' => '',
 	'pconnect' => FALSE,
 	'db_debug' => (ENVIRONMENT !== 'production'),
