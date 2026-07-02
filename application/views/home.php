@@ -2249,7 +2249,7 @@
                         <span class="eyepill">Core Specialty.</span>
                         <h2 class="sec-h">Solusi Digital<br><span class="blue">Lengkap.</span></h2>
                     </div>
-                    <p class="sec-sub">Dari desain UI/UX hingga full-stack development — semua dikerjakan dengan standar
+                    <p class="sec-sub">Dari desain UI/UX hingga full-stack development semua dikerjakan dengan standar
                         profesional.</p>
                 </div>
                 <div class="row">

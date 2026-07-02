@@ -18,6 +18,18 @@ jobs:
           key: ${{ secrets.PRIVATE_KEY }}
           port: ${{ secrets.PORT }}
           script: |
+            set -e
+
             cd ~/2arahtech
+
+            echo "===== BEFORE ====="
+            git status
+            git rev-parse HEAD
+
             git pull origin main
+
+            echo "===== AFTER ====="
+            git status
+            git rev-parse HEAD
+
             docker compose up -d --build
