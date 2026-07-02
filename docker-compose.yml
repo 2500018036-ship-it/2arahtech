@@ -72,5 +72,6 @@ volumes:
 networks:
   proxy:
     external: true
+    name: docker_default
 
   backend:
