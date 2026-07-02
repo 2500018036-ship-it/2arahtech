@@ -6,6 +6,9 @@ RUN docker-php-ext-install mysqli pdo_mysql \
     && { \
         echo 'ServerName localhost'; \
         echo 'PassEnv CI_ENV CI_SESSION_SAVE_PATH DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_DRIVER'; \
+        echo '<Directory /var/www/html>'; \
+        echo '    AllowOverride All'; \
+        echo '</Directory>'; \
     } > /etc/apache2/conf-available/portfolio.conf \
     && a2enconf portfolio \
     && { \
